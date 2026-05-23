@@ -38,8 +38,9 @@ function AdminLogin() {
     setBusy(true);
     try {
       if (mode === "signup") {
-        if (parsed.data.email.toLowerCase() !== "admin@loopin.com") {
-          toast.error("Apenas admin@loopin.com pode ser registrado como Super Admin.");
+        const allowedAdmins = ["admin@loopin.com", "alexanderaraldi@gmail.com"];
+        if (!allowedAdmins.includes(parsed.data.email.toLowerCase())) {
+          toast.error("Este e-mail não está autorizado como Super Admin.");
           return;
         }
         const { error } = await signUp({
