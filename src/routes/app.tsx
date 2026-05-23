@@ -56,7 +56,7 @@ function AppLayout() {
     <div className="min-h-screen relative">
       <AmbientGlows />
       <Sidebar />
-      <main className="pl-64 min-h-screen">
+      <main className="lg:pl-64 pt-14 lg:pt-0 min-h-screen">
         <Outlet />
       </main>
     </div>
