@@ -22,6 +22,14 @@ function AppLayout() {
     }
   }, [user, navigate]);
 
+  if (!user || user.role !== "ESTABLISHMENT") {
+    return (
+      <div className="min-h-screen grid place-items-center bg-space-950 text-slate-300 text-sm">
+        Verificando sessão…
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen relative">
       <AmbientGlows />

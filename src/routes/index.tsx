@@ -53,7 +53,7 @@ function Landing() {
           <div className="flex items-center gap-2">
             <Link to="/login" className="hidden sm:inline-flex text-sm text-slate-300 hover:text-white px-4 py-2">Entrar</Link>
             <Link to="/login" className="inline-flex items-center gap-2 px-4 py-2 bg-white text-space-950 text-sm font-semibold rounded-full hover:bg-slate-200 transition">
-              Começar grátis <ArrowRight className="size-3.5" />
+              Solicitar demonstração <ArrowRight className="size-3.5" />
             </Link>
           </div>
         </div>
@@ -87,7 +87,7 @@ function Landing() {
             className="mt-10 flex flex-wrap items-center gap-3"
           >
             <Link to="/login" className="inline-flex items-center gap-2 px-6 py-3.5 bg-white text-space-950 text-sm font-semibold rounded-full hover:bg-slate-200 transition shadow-glow-blue">
-              Testar grátis <ArrowRight className="size-4" />
+              Falar com especialista <ArrowRight className="size-4" />
             </Link>
             <a href="#features" className="inline-flex items-center gap-2 px-6 py-3.5 border border-white/10 text-sm text-white rounded-full hover:bg-white/5 transition">
               Ver como funciona
