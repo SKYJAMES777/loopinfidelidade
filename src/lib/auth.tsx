@@ -34,16 +34,36 @@ type AuthCtx = {
 
 const Ctx = createContext<AuthCtx | null>(null);
 
-async function hydrateUser(session: Session | null, fetchSnapshot: () => Promise<AuthSnapshot>): Promise<AuthUser | null> {
-  if (!session?.user) return null;
-  const uid = session.user.id;
+const SNAPSHOT_CACHE_KEY = "loopin:auth-snapshot:v1";
 
-  console.log("[auth] sessão carregada", { userId: uid, email: session.user.email ?? "" });
-  const snapshot = await fetchSnapshot();
+function readCachedSnapshot(token: string): AuthSnapshot | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(SNAPSHOT_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { token: string; snapshot: AuthSnapshot };
+    return parsed.token === token ? parsed.snapshot : null;
+  } catch {
+    return null;
+  }
+}
 
-  console.log("[auth] role carregada", { userId: uid, role: snapshot.role, enabled: snapshot.enabled });
+function writeCachedSnapshot(token: string, snapshot: AuthSnapshot) {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.setItem(SNAPSHOT_CACHE_KEY, JSON.stringify({ token, snapshot }));
+  } catch {
+    /* ignore */
+  }
+}
 
-  return snapshot;
+function clearCachedSnapshot() {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.removeItem(SNAPSHOT_CACHE_KEY);
+  } catch {
+    /* ignore */
+  }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -51,58 +71,62 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [initialized, setInitialized] = useState(false);
-  const hydrateRunId = useRef(0);
   const fetchSnapshotRef = useRef(fetchSnapshot);
-  const lastHydratedTokenRef = useRef<string | null>(null);
+  const inflightRef = useRef<{ token: string; promise: Promise<AuthSnapshot> } | null>(null);
+  const hydratedTokenRef = useRef<string | null>(null);
 
   fetchSnapshotRef.current = fetchSnapshot;
 
   const applySession = useCallback(async (session: Session | null, reason: string) => {
-    const runId = ++hydrateRunId.current;
-
     if (!session?.user) {
       console.log("[auth] sessão ausente", { reason });
-      lastHydratedTokenRef.current = null;
+      hydratedTokenRef.current = null;
+      inflightRef.current = null;
+      clearCachedSnapshot();
       setUser(null);
       setLoading(false);
       setInitialized(true);
       return;
     }
 
-    if (lastHydratedTokenRef.current === session.access_token) {
-      console.log("[auth] sessão já hidratada", { reason, userId: session.user.id });
+    const token = session.access_token;
+
+    if (hydratedTokenRef.current === token) {
+      setLoading(false);
+      setInitialized(true);
+      return;
+    }
+
+    // Try synchronous cache first → zero-latency on reload
+    const cached = readCachedSnapshot(token);
+    if (cached) {
+      hydratedTokenRef.current = token;
+      setUser(cached);
       setLoading(false);
       setInitialized(true);
       return;
     }
 
     setLoading(true);
-    console.log("[auth] iniciando hidratação", { reason, userId: session.user.id });
+
+    // Dedupe concurrent fetches for the same token (covers TOKEN_REFRESHED + INITIAL_SESSION race)
+    if (!inflightRef.current || inflightRef.current.token !== token) {
+      inflightRef.current = { token, promise: fetchSnapshotRef.current() };
+    }
 
     try {
-      const hydratedUser = await hydrateUser(session, () => fetchSnapshotRef.current());
-      if (hydrateRunId.current !== runId) return;
-
-      if (!hydratedUser) {
-        setUser(null);
-        return;
-      }
-
-      lastHydratedTokenRef.current = session.access_token;
-      setUser(hydratedUser);
-      console.log("[auth] hidratação concluída", {
-        reason,
-        userId: hydratedUser.id,
-        role: hydratedUser.role,
-        redirectTo: routeForRole(hydratedUser.role),
-      });
+      const snapshot = await inflightRef.current.promise;
+      // Stale-event guard: if token rotated while awaiting, ignore
+      if (hydratedTokenRef.current === token) return;
+      hydratedTokenRef.current = token;
+      writeCachedSnapshot(token, snapshot);
+      setUser(snapshot);
+      console.log("[auth] hidratação concluída", { reason, role: snapshot.role });
     } catch (error) {
-      if (hydrateRunId.current !== runId) return;
-
       console.error("[auth] falha na hidratação", error);
+      inflightRef.current = null;
       setUser(null);
     } finally {
-      if (hydrateRunId.current !== runId) return;
       setLoading(false);
       setInitialized(true);
     }
@@ -113,24 +137,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
-      console.log("[auth] evento recebido", { event, hasSession: Boolean(session) });
-      setTimeout(async () => {
+      // INITIAL_SESSION fires on mount → no need for a separate getSession() call.
+      // Defer to avoid running inside the supabase-js listener.
+      setTimeout(() => {
         if (!active) return;
-        await applySession(session, event);
+        void applySession(session, event);
       }, 0);
-    });
-
-    supabase.auth.getSession().then(({ data, error }) => {
-      if (!active) return;
-      if (error) {
-        console.error("[auth] erro ao restaurar sessão", error);
-        setUser(null);
-        setLoading(false);
-        setInitialized(true);
-        return;
-      }
-
-      void applySession(data.session, "GET_SESSION");
     });
 
     return () => {
@@ -169,6 +181,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
+    clearCachedSnapshot();
+    hydratedTokenRef.current = null;
+    inflightRef.current = null;
     await supabase.auth.signOut();
     setUser(null);
   };
