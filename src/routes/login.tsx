@@ -5,7 +5,7 @@ import { ArrowRight, Mail, Lock, ShieldCheck, Store, User } from "lucide-react";
 import { Logo } from "@/components/loopin/Logo";
 import { AmbientGlows } from "@/components/loopin/AmbientGlows";
 import { WalletCard } from "@/components/loopin/WalletCard";
-import { useAuth, routeForRole, MOCK_USERS } from "@/lib/auth";
+import { useAuth, routeForRole } from "@/lib/auth";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/login")({
