@@ -18,7 +18,7 @@ function ConfigPage() {
         <div className="space-y-4">
           {[
             { i: Building2, l: "Estabelecimento", desc: "Nome, logo, endereço e horários." },
-            { i: CreditCard, l: "Plano e cobrança", desc: "Plano Pro · R$ 347/mês · 742/1000 cartões." },
+            { i: CreditCard, l: "Plano e cobrança", desc: "Configure seu plano e meio de pagamento." },
             { i: Bell, l: "Notificações", desc: "E-mail, push e WhatsApp internos da equipe." },
             { i: Lock, l: "Segurança", desc: "Senha, autenticação em duas etapas e dispositivos." },
           ].map((s) => {
