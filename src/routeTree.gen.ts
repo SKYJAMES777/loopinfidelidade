@@ -32,6 +32,7 @@ import { Route as AppPersonalizarRouteImport } from './routes/app.personalizar'
 import { Route as AppLoginRouteImport } from './routes/app.login'
 import { Route as AppInstalarRouteImport } from './routes/app.instalar'
 import { Route as AppFidelidadeRouteImport } from './routes/app.fidelidade'
+import { Route as AppDashboardRouteImport } from './routes/app.dashboard'
 import { Route as AppConfiguracoesRouteImport } from './routes/app.configuracoes'
 import { Route as AppClientesRouteImport } from './routes/app.clientes'
 import { Route as AppChatbotRouteImport } from './routes/app.chatbot'
@@ -159,6 +160,11 @@ const AppFidelidadeRoute = AppFidelidadeRouteImport.update({
   path: '/fidelidade',
   getParentRoute: () => AppRoute,
 } as any)
+const AppDashboardRoute = AppDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppConfiguracoesRoute = AppConfiguracoesRouteImport.update({
   id: '/configuracoes',
   path: '/configuracoes',
@@ -233,6 +239,7 @@ export interface FileRoutesByFullPath {
   '/app/chatbot': typeof AppChatbotRoute
   '/app/clientes': typeof AppClientesRoute
   '/app/configuracoes': typeof AppConfiguracoesRoute
+  '/app/dashboard': typeof AppDashboardRoute
   '/app/fidelidade': typeof AppFidelidadeRoute
   '/app/instalar': typeof AppInstalarRoute
   '/app/login': typeof AppLoginRoute
@@ -266,6 +273,7 @@ export interface FileRoutesByTo {
   '/app/chatbot': typeof AppChatbotRoute
   '/app/clientes': typeof AppClientesRoute
   '/app/configuracoes': typeof AppConfiguracoesRoute
+  '/app/dashboard': typeof AppDashboardRoute
   '/app/fidelidade': typeof AppFidelidadeRoute
   '/app/instalar': typeof AppInstalarRoute
   '/app/login': typeof AppLoginRoute
@@ -303,6 +311,7 @@ export interface FileRoutesById {
   '/app/chatbot': typeof AppChatbotRoute
   '/app/clientes': typeof AppClientesRoute
   '/app/configuracoes': typeof AppConfiguracoesRoute
+  '/app/dashboard': typeof AppDashboardRoute
   '/app/fidelidade': typeof AppFidelidadeRoute
   '/app/instalar': typeof AppInstalarRoute
   '/app/login': typeof AppLoginRoute
@@ -341,6 +350,7 @@ export interface FileRouteTypes {
     | '/app/chatbot'
     | '/app/clientes'
     | '/app/configuracoes'
+    | '/app/dashboard'
     | '/app/fidelidade'
     | '/app/instalar'
     | '/app/login'
@@ -374,6 +384,7 @@ export interface FileRouteTypes {
     | '/app/chatbot'
     | '/app/clientes'
     | '/app/configuracoes'
+    | '/app/dashboard'
     | '/app/fidelidade'
     | '/app/instalar'
     | '/app/login'
@@ -410,6 +421,7 @@ export interface FileRouteTypes {
     | '/app/chatbot'
     | '/app/clientes'
     | '/app/configuracoes'
+    | '/app/dashboard'
     | '/app/fidelidade'
     | '/app/instalar'
     | '/app/login'
@@ -602,6 +614,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFidelidadeRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/dashboard': {
+      id: '/app/dashboard'
+      path: '/dashboard'
+      fullPath: '/app/dashboard'
+      preLoaderRoute: typeof AppDashboardRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/configuracoes': {
       id: '/app/configuracoes'
       path: '/configuracoes'
@@ -710,6 +729,7 @@ interface AppRouteChildren {
   AppChatbotRoute: typeof AppChatbotRoute
   AppClientesRoute: typeof AppClientesRoute
   AppConfiguracoesRoute: typeof AppConfiguracoesRoute
+  AppDashboardRoute: typeof AppDashboardRoute
   AppFidelidadeRoute: typeof AppFidelidadeRoute
   AppInstalarRoute: typeof AppInstalarRoute
   AppLoginRoute: typeof AppLoginRoute
@@ -729,6 +749,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppChatbotRoute: AppChatbotRoute,
   AppClientesRoute: AppClientesRoute,
   AppConfiguracoesRoute: AppConfiguracoesRoute,
+  AppDashboardRoute: AppDashboardRoute,
   AppFidelidadeRoute: AppFidelidadeRoute,
   AppInstalarRoute: AppInstalarRoute,
   AppLoginRoute: AppLoginRoute,
