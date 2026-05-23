@@ -40,7 +40,7 @@ function ChatbotPage() {
                 </div>
                 <h3 className="text-white font-semibold">Mensagem de boas-vindas</h3>
               </div>
-              <textarea defaultValue="Olá 👋 Bem-vindo ao Café Estelar.&#10;&#10;Digite:&#10;1️⃣ Vendas&#10;2️⃣ Financeiro&#10;3️⃣ Promoções&#10;4️⃣ Fidelidade&#10;5️⃣ Atendimento" rows={8}
+              <textarea defaultValue="Olá 👋 Bem-vindo ao Meu Estabelecimento.&#10;&#10;Digite:&#10;1️⃣ Vendas&#10;2️⃣ Financeiro&#10;3️⃣ Promoções&#10;4️⃣ Fidelidade&#10;5️⃣ Atendimento" rows={8}
                 className="w-full bg-white/[0.04] border border-white/10 rounded-2xl p-4 text-sm text-slate-200 outline-none focus:border-accent-blue/40 transition" />
             </div>
 
@@ -75,13 +75,13 @@ function ChatbotPage() {
                       <Bot className="size-5 text-white" />
                     </div>
                     <div>
-                      <div className="text-sm font-semibold text-white">Café Estelar</div>
+                      <div className="text-sm font-semibold text-white">Meu Estabelecimento</div>
                       <div className="text-[11px] text-accent-neon">online</div>
                     </div>
                   </div>
                   <div className="p-4 space-y-3 min-h-[380px]">
                     <div className="max-w-[85%] p-3 rounded-2xl rounded-tl-sm bg-white/5 text-sm text-slate-200 whitespace-pre-line">
-                      {"Olá 👋 Bem-vindo ao Café Estelar.\n\nDigite:\n1️⃣ Vendas\n2️⃣ Financeiro\n3️⃣ Promoções\n4️⃣ Fidelidade\n5️⃣ Atendimento"}
+                      {"Olá 👋 Bem-vindo ao Meu Estabelecimento.\n\nDigite:\n1️⃣ Vendas\n2️⃣ Financeiro\n3️⃣ Promoções\n4️⃣ Fidelidade\n5️⃣ Atendimento"}
                     </div>
                     <div className="max-w-[60%] ml-auto p-3 rounded-2xl rounded-tr-sm bg-accent-neon/15 border border-accent-neon/20 text-sm text-white">3</div>
                     <div className="max-w-[85%] p-3 rounded-2xl rounded-tl-sm bg-white/5 text-sm text-slate-200">

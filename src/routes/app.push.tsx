@@ -73,7 +73,7 @@ function PushPage() {
   const [radius, setRadius] = useState<number>(300);
   const [audience, setAudience] = useState<string>("all");
   const [message, setMessage] = useState("☕ Saudade do nosso espresso?");
-  const [title, setTitle] = useState("Café Estelar");
+  const [title, setTitle] = useState("Meu Estabelecimento");
 
   return (
     <>

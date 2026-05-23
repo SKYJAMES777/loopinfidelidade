@@ -64,7 +64,7 @@ function PersonalizarPage() {
   const [tpl, setTpl] = useState<Template>(templates[0]);
   const [primary, setPrimary] = useState(tpl.primary);
   const [secondary, setSecondary] = useState(tpl.secondary);
-  const [brand, setBrand] = useState("Café Estelar");
+  const [brand, setBrand] = useState("Meu Estabelecimento");
   const [slogan, setSlogan] = useState("Cada gole, uma jornada");
   const [emoji, setEmoji] = useState("☕");
   const [promo, setPromo] = useState("☕ Ganhe 1 espresso a cada 10 pontos");
@@ -324,7 +324,7 @@ function PreviewCard({
         <div className="mt-4 pt-3 flex items-end justify-between" style={{ borderTop: `1px solid ${divider}` }}>
           <div>
             <p className="text-[9px] uppercase tracking-widest" style={{ color: subtle }}>Titular</p>
-            <p className="text-xs font-semibold">Alex Marcondes</p>
+            <p className="text-xs font-semibold">Nome do cliente</p>
           </div>
           <div className="size-10 bg-white rounded-lg p-1 grid place-items-center">
             <QrCode className="size-7 text-space-950" strokeWidth={1.5} />
