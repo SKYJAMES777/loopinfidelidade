@@ -1,10 +1,22 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import {
   LayoutDashboard, Users, Wallet, QrCode, Megaphone, BellRing,
   MessageCircle, Bot, Sparkles, Tag, Gift, BarChart3, Settings, Palette, Smartphone,
 } from "lucide-react";
 import { Logo } from "./Logo";
 import { cn } from "@/lib/utils";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { useState } from "react";
 
 const nav = [
   { group: "Visão geral", items: [
@@ -32,11 +44,38 @@ const nav = [
 
 export function Sidebar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
 
   return (
     <aside className="fixed left-0 top-0 h-screen w-64 border-r border-white/5 bg-space-950/60 backdrop-blur-xl z-40 flex flex-col">
       <div className="p-6">
-        <Link to="/app"><Logo /></Link>
+        <AlertDialog open={open} onOpenChange={setOpen}>
+          <AlertDialogTrigger asChild>
+            <button className="outline-none">
+              <Logo />
+            </button>
+          </AlertDialogTrigger>
+          <AlertDialogContent className="border-white/10 bg-space-950 text-white">
+            <AlertDialogHeader>
+              <AlertDialogTitle>Deseja sair?</AlertDialogTitle>
+              <AlertDialogDescription className="text-slate-400">
+                Você será redirecionado para a página inicial do Loopin.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel className="border-white/10 bg-white/5 text-white hover:bg-white/10 hover:text-white">
+                Ficar aqui
+              </AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-accent-orange text-white hover:bg-accent-orange/90"
+                onClick={() => navigate({ to: "/app" })}
+              >
+                Ir para início
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
 
       <nav className="flex-1 px-3 space-y-6 overflow-y-auto pb-4">
