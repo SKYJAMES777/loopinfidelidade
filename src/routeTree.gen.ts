@@ -9,12 +9,17 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as PwaRouteImport } from './routes/pwa'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as PwaIndexRouteImport } from './routes/pwa.index'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as PwaRewardsRouteImport } from './routes/pwa.rewards'
+import { Route as PwaProfileRouteImport } from './routes/pwa.profile'
+import { Route as PwaHistoryRouteImport } from './routes/pwa.history'
 import { Route as AppWhatsappRouteImport } from './routes/app.whatsapp'
 import { Route as AppWalletRouteImport } from './routes/app.wallet'
 import { Route as AppRelatoriosRouteImport } from './routes/app.relatorios'
@@ -34,6 +39,11 @@ import { Route as AdminPlansRouteImport } from './routes/admin.plans'
 import { Route as AdminCompaniesRouteImport } from './routes/admin.companies'
 import { Route as AdminBillingRouteImport } from './routes/admin.billing'
 
+const PwaRoute = PwaRouteImport.update({
+  id: '/pwa',
+  path: '/pwa',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -54,6 +64,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PwaIndexRoute = PwaIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PwaRoute,
+} as any)
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -63,6 +78,21 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AdminRoute,
+} as any)
+const PwaRewardsRoute = PwaRewardsRouteImport.update({
+  id: '/rewards',
+  path: '/rewards',
+  getParentRoute: () => PwaRoute,
+} as any)
+const PwaProfileRoute = PwaProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => PwaRoute,
+} as any)
+const PwaHistoryRoute = PwaHistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => PwaRoute,
 } as any)
 const AppWhatsappRoute = AppWhatsappRouteImport.update({
   id: '/whatsapp',
@@ -160,6 +190,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteWithChildren
   '/app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
+  '/pwa': typeof PwaRouteWithChildren
   '/admin/billing': typeof AdminBillingRoute
   '/admin/companies': typeof AdminCompaniesRoute
   '/admin/plans': typeof AdminPlansRoute
@@ -178,8 +209,12 @@ export interface FileRoutesByFullPath {
   '/app/relatorios': typeof AppRelatoriosRoute
   '/app/wallet': typeof AppWalletRoute
   '/app/whatsapp': typeof AppWhatsappRoute
+  '/pwa/history': typeof PwaHistoryRoute
+  '/pwa/profile': typeof PwaProfileRoute
+  '/pwa/rewards': typeof PwaRewardsRoute
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
+  '/pwa/': typeof PwaIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -202,8 +237,12 @@ export interface FileRoutesByTo {
   '/app/relatorios': typeof AppRelatoriosRoute
   '/app/wallet': typeof AppWalletRoute
   '/app/whatsapp': typeof AppWhatsappRoute
+  '/pwa/history': typeof PwaHistoryRoute
+  '/pwa/profile': typeof PwaProfileRoute
+  '/pwa/rewards': typeof PwaRewardsRoute
   '/admin': typeof AdminIndexRoute
   '/app': typeof AppIndexRoute
+  '/pwa': typeof PwaIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -211,6 +250,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
+  '/pwa': typeof PwaRouteWithChildren
   '/admin/billing': typeof AdminBillingRoute
   '/admin/companies': typeof AdminCompaniesRoute
   '/admin/plans': typeof AdminPlansRoute
@@ -229,8 +269,12 @@ export interface FileRoutesById {
   '/app/relatorios': typeof AppRelatoriosRoute
   '/app/wallet': typeof AppWalletRoute
   '/app/whatsapp': typeof AppWhatsappRoute
+  '/pwa/history': typeof PwaHistoryRoute
+  '/pwa/profile': typeof PwaProfileRoute
+  '/pwa/rewards': typeof PwaRewardsRoute
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
+  '/pwa/': typeof PwaIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -239,6 +283,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/login'
+    | '/pwa'
     | '/admin/billing'
     | '/admin/companies'
     | '/admin/plans'
@@ -257,8 +302,12 @@ export interface FileRouteTypes {
     | '/app/relatorios'
     | '/app/wallet'
     | '/app/whatsapp'
+    | '/pwa/history'
+    | '/pwa/profile'
+    | '/pwa/rewards'
     | '/admin/'
     | '/app/'
+    | '/pwa/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -281,14 +330,19 @@ export interface FileRouteTypes {
     | '/app/relatorios'
     | '/app/wallet'
     | '/app/whatsapp'
+    | '/pwa/history'
+    | '/pwa/profile'
+    | '/pwa/rewards'
     | '/admin'
     | '/app'
+    | '/pwa'
   id:
     | '__root__'
     | '/'
     | '/admin'
     | '/app'
     | '/login'
+    | '/pwa'
     | '/admin/billing'
     | '/admin/companies'
     | '/admin/plans'
@@ -307,8 +361,12 @@ export interface FileRouteTypes {
     | '/app/relatorios'
     | '/app/wallet'
     | '/app/whatsapp'
+    | '/pwa/history'
+    | '/pwa/profile'
+    | '/pwa/rewards'
     | '/admin/'
     | '/app/'
+    | '/pwa/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -316,10 +374,18 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
+  PwaRoute: typeof PwaRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/pwa': {
+      id: '/pwa'
+      path: '/pwa'
+      fullPath: '/pwa'
+      preLoaderRoute: typeof PwaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
@@ -348,6 +414,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pwa/': {
+      id: '/pwa/'
+      path: '/'
+      fullPath: '/pwa/'
+      preLoaderRoute: typeof PwaIndexRouteImport
+      parentRoute: typeof PwaRoute
+    }
     '/app/': {
       id: '/app/'
       path: '/'
@@ -361,6 +434,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/pwa/rewards': {
+      id: '/pwa/rewards'
+      path: '/rewards'
+      fullPath: '/pwa/rewards'
+      preLoaderRoute: typeof PwaRewardsRouteImport
+      parentRoute: typeof PwaRoute
+    }
+    '/pwa/profile': {
+      id: '/pwa/profile'
+      path: '/profile'
+      fullPath: '/pwa/profile'
+      preLoaderRoute: typeof PwaProfileRouteImport
+      parentRoute: typeof PwaRoute
+    }
+    '/pwa/history': {
+      id: '/pwa/history'
+      path: '/history'
+      fullPath: '/pwa/history'
+      preLoaderRoute: typeof PwaHistoryRouteImport
+      parentRoute: typeof PwaRoute
     }
     '/app/whatsapp': {
       id: '/app/whatsapp'
@@ -547,11 +641,28 @@ const AppRouteChildren: AppRouteChildren = {
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
+interface PwaRouteChildren {
+  PwaHistoryRoute: typeof PwaHistoryRoute
+  PwaProfileRoute: typeof PwaProfileRoute
+  PwaRewardsRoute: typeof PwaRewardsRoute
+  PwaIndexRoute: typeof PwaIndexRoute
+}
+
+const PwaRouteChildren: PwaRouteChildren = {
+  PwaHistoryRoute: PwaHistoryRoute,
+  PwaProfileRoute: PwaProfileRoute,
+  PwaRewardsRoute: PwaRewardsRoute,
+  PwaIndexRoute: PwaIndexRoute,
+}
+
+const PwaRouteWithChildren = PwaRoute._addFileChildren(PwaRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
+  PwaRoute: PwaRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
