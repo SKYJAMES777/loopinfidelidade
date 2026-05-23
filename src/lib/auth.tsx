@@ -60,16 +60,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true;
 
     // 1. listener first (don't await inside it — defer)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      // defer to avoid deadlock
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        if (active) {
+          setUser(null);
+          setLoading(false);
+        }
+        return;
+      }
+      // mark loading while we hydrate so guards don't redirect prematurely
+      if (active) setLoading(true);
       setTimeout(async () => {
         const u = await hydrateUser(session);
-        if (active) setUser(u);
+        if (!active) return;
+        setUser(u);
+        setLoading(false);
       }, 0);
     });
 
     // 2. then initial session
     supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (!session) {
+        if (active) setLoading(false);
+        return;
+      }
       const u = await hydrateUser(session);
       if (!active) return;
       setUser(u);

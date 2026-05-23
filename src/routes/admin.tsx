@@ -10,16 +10,17 @@ export const Route = createFileRoute("/admin")({
 });
 
 function AdminLayout() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isLoginRoute = pathname === "/admin/login";
 
   useEffect(() => {
     if (isLoginRoute) return;
+    if (loading) return;
     if (!user) { navigate({ to: "/admin/login" }); return; }
     if (user.role !== "SUPER_ADMIN") navigate({ to: routeForRole(user.role) });
-  }, [user, navigate, isLoginRoute]);
+  }, [user, loading, navigate, isLoginRoute]);
 
   if (isLoginRoute) {
     return (
@@ -30,7 +31,7 @@ function AdminLayout() {
     );
   }
 
-  if (!user || user.role !== "SUPER_ADMIN") {
+  if (loading || !user || user.role !== "SUPER_ADMIN") {
     return (
       <div className="min-h-screen grid place-items-center bg-space-950 text-slate-300 text-sm">
         Verificando sessão…
