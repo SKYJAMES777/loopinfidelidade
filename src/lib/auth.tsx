@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
+import { getAuthSnapshot } from "@/lib/auth.functions";
 
 export type Role = "SUPER_ADMIN" | "ESTABLISHMENT";
 
@@ -32,45 +34,20 @@ type AuthCtx = {
 
 const Ctx = createContext<AuthCtx | null>(null);
 
-async function hydrateUser(session: Session | null): Promise<AuthUser | null> {
+async function hydrateUser(session: Session | null, fetchSnapshot: ReturnType<typeof useServerFn<typeof getAuthSnapshot>>): Promise<AuthUser | null> {
   if (!session?.user) return null;
   const uid = session.user.id;
 
   console.log("[auth] sessão carregada", { userId: uid, email: session.user.email ?? "" });
+  const snapshot = await fetchSnapshot();
 
-  const [{ data: roleRow, error: roleError }, { data: profile, error: profileError }] = await Promise.all([
-    supabase.from("user_roles").select("role").eq("user_id", uid).maybeSingle(),
-    supabase.from("profiles").select("name, tenant, enabled").eq("id", uid).maybeSingle(),
-  ]);
+  console.log("[auth] role carregada", { userId: uid, role: snapshot.role, enabled: snapshot.enabled });
 
-  if (roleError) {
-    console.error("[auth] erro ao carregar role", roleError);
-    throw new Error(roleError.message);
-  }
-
-  if (profileError) {
-    console.error("[auth] erro ao carregar perfil", profileError);
-    throw new Error(profileError.message);
-  }
-
-  if (!roleRow?.role) {
-    console.error("[auth] role indefinida para o usuário", { userId: uid });
-    throw new Error("Role não encontrada para o usuário autenticado.");
-  }
-
-  console.log("[auth] role carregada", { userId: uid, role: roleRow.role, enabled: profile?.enabled ?? true });
-
-  return {
-    id: uid,
-    email: session.user.email ?? "",
-    name: profile?.name ?? session.user.email?.split("@")[0] ?? "",
-    role: roleRow.role as Role,
-    tenant: profile?.tenant ?? undefined,
-    enabled: profile?.enabled ?? true,
-  };
+  return snapshot;
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const fetchSnapshot = useServerFn(getAuthSnapshot);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [initialized, setInitialized] = useState(false);
@@ -91,8 +68,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     console.log("[auth] iniciando hidratação", { reason, userId: session.user.id });
 
     try {
-      const hydratedUser = await hydrateUser(session);
+      const hydratedUser = await hydrateUser(session, fetchSnapshot);
       if (hydrateRunId.current !== runId) return;
+
+      if (!hydratedUser) {
+        setUser(null);
+        return;
+      }
 
       setUser(hydratedUser);
       console.log("[auth] hidratação concluída", {
@@ -111,7 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
       setInitialized(true);
     }
-  }, []);
+  }, [fetchSnapshot]);
 
   useEffect(() => {
     let active = true;
@@ -142,7 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       active = false;
       subscription.unsubscribe();
     };
-  }, []);
+  }, [applySession]);
 
   const signIn: AuthCtx["signIn"] = async (email, password) => {
     const { error } = await supabase.auth.signInWithPassword({
