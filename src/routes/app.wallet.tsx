@@ -1,11 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { TopBar } from "@/components/loopin/TopBar";
 import { PageHeader } from "@/components/loopin/PageHeader";
 import { WalletCard, type WalletBrand } from "@/components/loopin/WalletCard";
 import {
   Apple, Smartphone, Bell, MapPin, Sparkles, Building2, Layers,
-  Network, Wallet as WalletIcon, ArrowRight, CheckCircle2,
+  Network, Wallet as WalletIcon, ArrowRight, CheckCircle2, Palette,
 } from "lucide-react";
 
 export const Route = createFileRoute("/app/wallet")({
@@ -58,6 +58,12 @@ function WalletPage() {
         <PageHeader
           title="Carteira do cliente"
           description="Cada estabelecimento possui cartão, QR Code, pontos, cashback e campanhas independentes — com identidade visual própria sincronizada com Apple Wallet e Google Wallet."
+          action={
+            <Link to="/app/personalizar"
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-space-950 text-sm font-semibold rounded-full hover:bg-slate-200 transition">
+              <Palette className="size-4" /> Personalizar cartão
+            </Link>
+          }
         />
 
         {/* Multi-card grid */}
