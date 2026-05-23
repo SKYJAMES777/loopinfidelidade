@@ -10,6 +10,7 @@ export type AuthUser = {
   email: string;
   role: Role;
   tenant?: string;
+  enabled: boolean;
 };
 
 type AuthCtx = {
@@ -36,7 +37,7 @@ async function hydrateUser(session: Session | null): Promise<AuthUser | null> {
 
   const [{ data: roleRow }, { data: profile }] = await Promise.all([
     supabase.from("user_roles").select("role").eq("user_id", uid).maybeSingle(),
-    supabase.from("profiles").select("name, tenant").eq("id", uid).maybeSingle(),
+    supabase.from("profiles").select("name, tenant, enabled").eq("id", uid).maybeSingle(),
   ]);
 
   if (!roleRow?.role) return null;
@@ -47,6 +48,7 @@ async function hydrateUser(session: Session | null): Promise<AuthUser | null> {
     name: profile?.name ?? session.user.email?.split("@")[0] ?? "",
     role: roleRow.role as Role,
     tenant: profile?.tenant ?? undefined,
+    enabled: profile?.enabled ?? true,
   };
 }
 
