@@ -9,7 +9,7 @@ export const Route = createFileRoute("/app")({
 });
 
 function AppLayout() {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isLoginRoute = pathname === "/app/login";
@@ -22,8 +22,12 @@ function AppLayout() {
     }
     if (user.role !== "ESTABLISHMENT") {
       navigate({ to: routeForRole(user.role) });
+      return;
     }
-  }, [user, navigate, isLoginRoute]);
+    if (!user.enabled) {
+      signOut().then(() => navigate({ to: "/app/login" }));
+    }
+  }, [user, navigate, isLoginRoute, signOut]);
 
   if (isLoginRoute) {
     return (
@@ -34,10 +38,12 @@ function AppLayout() {
     );
   }
 
-  if (!user || user.role !== "ESTABLISHMENT") {
+  if (!user || user.role !== "ESTABLISHMENT" || !user.enabled) {
     return (
       <div className="min-h-screen grid place-items-center bg-space-950 text-slate-300 text-sm">
-        Verificando sessão…
+        {user && !user.enabled
+          ? "Sua conta foi desabilitada. Entre em contato com o suporte."
+          : "Verificando sessão…"}
       </div>
     );
   }
