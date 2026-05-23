@@ -13,13 +13,8 @@ export function TopBar({ title, subtitle }: { title: string; subtitle?: string }
           <Search className="size-4 text-slate-500" />
           <input className="bg-transparent outline-none flex-1 placeholder:text-slate-500 text-slate-200" placeholder="Buscar clientes, campanhas..." />
         </div>
-        <div className="hidden lg:flex items-center gap-2 px-3.5 py-2 bg-accent-neon/10 border border-accent-neon/20 rounded-full">
-          <div className="size-1.5 bg-accent-neon rounded-full animate-pulse" />
-          <span className="text-[11px] font-semibold text-accent-neon uppercase tracking-wider">24 em loja</span>
-        </div>
         <button className="relative size-10 grid place-items-center rounded-full bg-white/[0.04] border border-white/5 hover:bg-white/10 transition">
           <Bell className="size-4 text-slate-300" />
-          <span className="absolute top-2 right-2 size-1.5 bg-accent-orange rounded-full" />
         </button>
         <AddPointsModal>
           <button className="flex items-center gap-2 px-4 py-2.5 bg-white text-space-950 text-sm font-semibold rounded-full hover:bg-slate-200 transition active:scale-[0.98]">

@@ -17,11 +17,11 @@ export type WalletBrand = {
 };
 
 export function WalletCard({
-  name = "Loopin Premium",
-  holder = "Alex Marcondes",
-  cashback = "R$ 480,00",
-  points = "2.480 pts",
-  tier = "VIP",
+  name = "Seu cartão",
+  holder = "Nome do cliente",
+  cashback = "R$ 0,00",
+  points = "0 pts",
+  tier = "Padrão",
   emoji,
   gradient = "from-accent-orange via-accent-orange/70 to-accent-blue/60",
   hideLoopinMark = false,
