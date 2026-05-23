@@ -52,13 +52,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [initialized, setInitialized] = useState(false);
   const hydrateRunId = useRef(0);
+  const fetchSnapshotRef = useRef(fetchSnapshot);
+  const lastHydratedTokenRef = useRef<string | null>(null);
+
+  fetchSnapshotRef.current = fetchSnapshot;
 
   const applySession = useCallback(async (session: Session | null, reason: string) => {
     const runId = ++hydrateRunId.current;
 
     if (!session?.user) {
       console.log("[auth] sessão ausente", { reason });
+      lastHydratedTokenRef.current = null;
       setUser(null);
+      setLoading(false);
+      setInitialized(true);
+      return;
+    }
+
+    if (lastHydratedTokenRef.current === session.access_token) {
+      console.log("[auth] sessão já hidratada", { reason, userId: session.user.id });
       setLoading(false);
       setInitialized(true);
       return;
@@ -68,7 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     console.log("[auth] iniciando hidratação", { reason, userId: session.user.id });
 
     try {
-      const hydratedUser = await hydrateUser(session, fetchSnapshot);
+      const hydratedUser = await hydrateUser(session, () => fetchSnapshotRef.current());
       if (hydrateRunId.current !== runId) return;
 
       if (!hydratedUser) {
@@ -76,6 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
+      lastHydratedTokenRef.current = session.access_token;
       setUser(hydratedUser);
       console.log("[auth] hidratação concluída", {
         reason,
@@ -93,7 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
       setInitialized(true);
     }
-  }, [fetchSnapshot]);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -124,7 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       active = false;
       subscription.unsubscribe();
     };
-  }, [applySession]);
+  }, []);
 
   const signIn: AuthCtx["signIn"] = async (email, password) => {
     const { error } = await supabase.auth.signInWithPassword({
