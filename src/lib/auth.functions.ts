@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 export type AuthSnapshot = {
   id: string;
@@ -13,12 +14,12 @@ export type AuthSnapshot = {
 export const getAuthSnapshot = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<AuthSnapshot> => {
-    const { supabase, userId } = context;
+    const { userId } = context;
 
     const [{ data: roleRow, error: roleError }, { data: profile, error: profileError }, { data: authUser, error: authError }] = await Promise.all([
-      supabase.from("user_roles").select("role").eq("user_id", userId).maybeSingle(),
-      supabase.from("profiles").select("name, tenant, enabled").eq("id", userId).maybeSingle(),
-      supabase.auth.getUser(),
+      supabaseAdmin.from("user_roles").select("role").eq("user_id", userId).maybeSingle(),
+      supabaseAdmin.from("profiles").select("name, tenant, enabled").eq("id", userId).maybeSingle(),
+      supabaseAdmin.auth.admin.getUserById(userId),
     ]);
 
     if (roleError) throw new Error(roleError.message);
