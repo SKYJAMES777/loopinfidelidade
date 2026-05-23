@@ -59,35 +59,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
 
-    // 1. listener first (don't await inside it — defer)
+    // Single source of truth: onAuthStateChange fires INITIAL_SESSION on mount,
+    // plus SIGNED_IN / TOKEN_REFRESHED / SIGNED_OUT. No duplicate getSession() call,
+    // which was racing the listener and causing the post-login bounce.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_OUT") {
+      if (event === "SIGNED_OUT" || !session) {
         if (active) {
           setUser(null);
           setLoading(false);
         }
         return;
       }
-      // mark loading while we hydrate so guards don't redirect prematurely
       if (active) setLoading(true);
+      // Defer the async hydration so the auth callback returns immediately
+      // (avoids deadlocks inside the supabase-js listener).
       setTimeout(async () => {
         const u = await hydrateUser(session);
         if (!active) return;
         setUser(u);
         setLoading(false);
       }, 0);
-    });
-
-    // 2. then initial session
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (!session) {
-        if (active) setLoading(false);
-        return;
-      }
-      const u = await hydrateUser(session);
-      if (!active) return;
-      setUser(u);
-      setLoading(false);
     });
 
     return () => {

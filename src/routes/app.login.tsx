@@ -25,7 +25,7 @@ const signupSchema = loginSchema.extend({
 
 function AppLogin() {
   const navigate = useNavigate();
-  const { user, signIn, signUp } = useAuth();
+  const { user, loading, signIn, signUp } = useAuth();
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -34,9 +34,10 @@ function AppLogin() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (user?.role === "ESTABLISHMENT") navigate({ to: "/app" });
-    else if (user) navigate({ to: routeForRole(user.role) });
-  }, [user, navigate]);
+    if (loading || !user) return;
+    if (user.role === "ESTABLISHMENT") navigate({ to: "/app" });
+    else navigate({ to: routeForRole(user.role) });
+  }, [user, loading, navigate]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

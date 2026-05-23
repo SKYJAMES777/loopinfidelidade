@@ -20,16 +20,17 @@ const schema = z.object({
 
 function AdminLogin() {
   const navigate = useNavigate();
-  const { user, signIn, signUp } = useAuth();
+  const { user, loading, signIn, signUp } = useAuth();
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (user?.role === "SUPER_ADMIN") navigate({ to: "/admin" });
-    else if (user) navigate({ to: routeForRole(user.role) });
-  }, [user, navigate]);
+    if (loading || !user) return;
+    if (user.role === "SUPER_ADMIN") navigate({ to: "/admin" });
+    else navigate({ to: routeForRole(user.role) });
+  }, [user, loading, navigate]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
