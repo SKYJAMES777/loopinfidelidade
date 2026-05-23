@@ -25,7 +25,7 @@ const signupSchema = loginSchema.extend({
 
 function AppLogin() {
   const navigate = useNavigate();
-  const { user, loading, signIn, signUp } = useAuth();
+  const { user, loading, initialized, signIn, signUp } = useAuth();
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -34,10 +34,20 @@ function AppLogin() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (loading || !user) return;
-    if (user.role === "ESTABLISHMENT") navigate({ to: "/app" });
-    else navigate({ to: routeForRole(user.role) });
-  }, [user, loading, navigate]);
+    if (!initialized || loading || !user) return;
+    const destination = user.role === "ESTABLISHMENT" ? "/app/dashboard" : routeForRole(user.role);
+    console.log("[auth] redirect iniciado", { origin: "/app/login", destination, role: user.role });
+    navigate({ to: destination, replace: true });
+    console.log("[auth] redirect concluído", { origin: "/app/login", destination });
+  }, [user, loading, initialized, navigate]);
+
+  if (loading && !user) {
+    return (
+      <div className="min-h-screen grid place-items-center text-sm text-slate-300">
+        Entrando no painel…
+      </div>
+    );
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
