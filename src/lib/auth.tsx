@@ -1,4 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import type { Session } from "@supabase/supabase-js";
 
 export type Role = "SUPER_ADMIN" | "ESTABLISHMENT";
 
@@ -7,61 +9,116 @@ export type AuthUser = {
   name: string;
   email: string;
   role: Role;
-  avatar?: string;
   tenant?: string;
 };
 
-export const MOCK_USERS: Record<string, AuthUser> = {
-  "admin@loopin.com": {
-    id: "u_admin",
-    name: "Loopin Admin",
-    email: "admin@loopin.com",
-    role: "SUPER_ADMIN",
-  },
-  "pizza@test.com": {
-    id: "u_est_1",
-    name: "Pizzaria Bella",
-    email: "pizza@test.com",
-    role: "ESTABLISHMENT",
-    tenant: "Pizzaria Bella",
-  },
-};
-
-const STORAGE_KEY = "loopin.session";
-
 type AuthCtx = {
   user: AuthUser | null;
-  login: (email: string) => AuthUser | null;
+  loading: boolean;
+  signIn: (email: string, password: string) => Promise<{ error?: string }>;
+  signUp: (params: {
+    email: string;
+    password: string;
+    name: string;
+    tenant?: string;
+    expectedRole: Role;
+  }) => Promise<{ error?: string }>;
+  signOut: () => Promise<void>;
+  // legacy alias used by older screens
   logout: () => void;
 };
 
 const Ctx = createContext<AuthCtx | null>(null);
 
+async function hydrateUser(session: Session | null): Promise<AuthUser | null> {
+  if (!session?.user) return null;
+  const uid = session.user.id;
+
+  const [{ data: roleRow }, { data: profile }] = await Promise.all([
+    supabase.from("user_roles").select("role").eq("user_id", uid).maybeSingle(),
+    supabase.from("profiles").select("name, tenant").eq("id", uid).maybeSingle(),
+  ]);
+
+  if (!roleRow?.role) return null;
+
+  return {
+    id: uid,
+    email: session.user.email ?? "",
+    name: profile?.name ?? session.user.email?.split("@")[0] ?? "",
+    role: roleRow.role as Role,
+    tenant: profile?.tenant ?? undefined,
+  };
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setUser(JSON.parse(raw));
-    } catch {}
+    let active = true;
+
+    // 1. listener first (don't await inside it — defer)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      // defer to avoid deadlock
+      setTimeout(async () => {
+        const u = await hydrateUser(session);
+        if (active) setUser(u);
+      }, 0);
+    });
+
+    // 2. then initial session
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      const u = await hydrateUser(session);
+      if (!active) return;
+      setUser(u);
+      setLoading(false);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
-  const login = (email: string) => {
-    const u = MOCK_USERS[email.toLowerCase().trim()] ?? null;
-    if (u) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(u));
-      setUser(u);
-    }
-    return u;
+  const signIn: AuthCtx["signIn"] = async (email, password) => {
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+    if (error) return { error: error.message };
+    return {};
   };
 
-  const logout = () => {
-    localStorage.removeItem(STORAGE_KEY);
+  const signUp: AuthCtx["signUp"] = async ({ email, password, name, tenant, expectedRole }) => {
+    const redirectUrl = `${window.location.origin}/`;
+    const { error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: {
+        emailRedirectTo: redirectUrl,
+        data: {
+          name,
+          tenant,
+          // server-side trigger validates & assigns the actual role.
+          // admin@loopin.com -> SUPER_ADMIN automatically; otherwise ESTABLISHMENT.
+          role: expectedRole,
+        },
+      },
+    });
+    if (error) return { error: error.message };
+    return {};
+  };
+
+  const signOut = async () => {
+    await supabase.auth.signOut();
     setUser(null);
   };
 
-  return <Ctx.Provider value={{ user, login, logout }}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={{ user, loading, signIn, signUp, signOut, logout: signOut }}>
+      {children}
+    </Ctx.Provider>
+  );
 }
 
 export function useAuth() {
@@ -73,14 +130,4 @@ export function useAuth() {
 export function routeForRole(role: Role): string {
   if (role === "SUPER_ADMIN") return "/admin";
   return "/app";
-}
-
-export function getStoredUser(): AuthUser | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as AuthUser) : null;
-  } catch {
-    return null;
-  }
 }

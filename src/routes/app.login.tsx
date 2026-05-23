@@ -1,10 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { ArrowRight, Mail, Lock, Store } from "lucide-react";
+import { ArrowRight, Mail, Lock, Store, User, Loader2 } from "lucide-react";
+import { z } from "zod";
 import { Logo } from "@/components/loopin/Logo";
 import { WalletCard } from "@/components/loopin/WalletCard";
 import { useAuth, routeForRole } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/app/login")({
@@ -12,27 +14,65 @@ export const Route = createFileRoute("/app/login")({
   component: AppLogin,
 });
 
+const loginSchema = z.object({
+  email: z.string().trim().email("E-mail inválido").max(255),
+  password: z.string().min(8, "Senha deve ter no mínimo 8 caracteres").max(72),
+});
+const signupSchema = loginSchema.extend({
+  name: z.string().trim().min(2, "Informe seu nome").max(120),
+  tenant: z.string().trim().min(2, "Informe o nome do estabelecimento").max(120),
+});
+
 function AppLogin() {
   const navigate = useNavigate();
-  const { user, login } = useAuth();
+  const { user, signIn, signUp } = useAuth();
   const [mode, setMode] = useState<"login" | "signup">("login");
-  const [email, setEmail] = useState("pizza@test.com");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [tenant, setTenant] = useState("");
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (user?.role === "ESTABLISHMENT") navigate({ to: "/app" });
+    else if (user) navigate({ to: routeForRole(user.role) });
   }, [user, navigate]);
 
-  function handleLogin(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const u = login(email);
-    if (!u) return toast.error("Conta não encontrada. Fale com um especialista para criar a sua.");
-    if (u.role !== "ESTABLISHMENT") {
-      toast.error("Esta área é exclusiva para estabelecimentos.");
-      navigate({ to: routeForRole(u.role) });
-      return;
+    setBusy(true);
+    try {
+      if (mode === "signup") {
+        const parsed = signupSchema.safeParse({ email, password, name, tenant });
+        if (!parsed.success) return toast.error(parsed.error.issues[0].message);
+        const { error } = await signUp({
+          email: parsed.data.email,
+          password: parsed.data.password,
+          name: parsed.data.name,
+          tenant: parsed.data.tenant,
+          expectedRole: "ESTABLISHMENT",
+        });
+        if (error) return toast.error(error);
+        toast.success("Conta criada. Bem-vindo ao Loopin!");
+      } else {
+        const parsed = loginSchema.safeParse({ email, password });
+        if (!parsed.success) return toast.error(parsed.error.issues[0].message);
+        const { error } = await signIn(parsed.data.email, parsed.data.password);
+        if (error) return toast.error(error);
+        toast.success("Bem-vindo de volta");
+      }
+    } finally {
+      setBusy(false);
     }
-    toast.success(`Bem-vindo, ${u.name}`);
-    navigate({ to: "/app" });
+  }
+
+  async function handleReset() {
+    if (!email.trim()) return toast.error("Informe seu e-mail acima primeiro.");
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    if (error) return toast.error(error.message);
+    toast.success("Enviamos um link para redefinir sua senha.");
   }
 
   return (
@@ -54,11 +94,32 @@ function AppLogin() {
             {mode === "login" ? "Acesse o painel SaaS do seu estabelecimento." : "Solicite acesso à plataforma Loopin."}
           </p>
 
-          <form onSubmit={handleLogin} className="mt-8 space-y-3">
+          <form onSubmit={handleSubmit} className="mt-8 space-y-3">
+            {mode === "signup" && (
+              <>
+                <div className="relative">
+                  <User className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-slate-500" />
+                  <input
+                    type="text" required value={name} onChange={(e) => setName(e.target.value)}
+                    className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/[0.03] border border-white/10 text-white text-sm outline-none focus:border-accent-blue/50 transition placeholder:text-slate-500"
+                    placeholder="Seu nome"
+                  />
+                </div>
+                <div className="relative">
+                  <Store className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-slate-500" />
+                  <input
+                    type="text" required value={tenant} onChange={(e) => setTenant(e.target.value)}
+                    className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/[0.03] border border-white/10 text-white text-sm outline-none focus:border-accent-blue/50 transition placeholder:text-slate-500"
+                    placeholder="Nome do estabelecimento"
+                  />
+                </div>
+              </>
+            )}
             <div className="relative">
               <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-slate-500" />
               <input
-                type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
+                type="email" required autoComplete="email"
+                value={email} onChange={(e) => setEmail(e.target.value)}
                 className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/[0.03] border border-white/10 text-white text-sm outline-none focus:border-accent-blue/50 focus:bg-white/[0.05] transition placeholder:text-slate-500"
                 placeholder="email@empresa.com"
               />
@@ -66,25 +127,31 @@ function AppLogin() {
             <div className="relative">
               <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-slate-500" />
               <input
-                type="password" required defaultValue="demo1234"
+                type="password" required minLength={8}
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                value={password} onChange={(e) => setPassword(e.target.value)}
                 className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/[0.03] border border-white/10 text-white text-sm outline-none focus:border-accent-blue/50 focus:bg-white/[0.05] transition placeholder:text-slate-500"
-                placeholder="Senha"
+                placeholder={mode === "login" ? "Sua senha" : "Mín. 8 caracteres"}
               />
             </div>
             <button
-              type="submit"
-              className="w-full mt-2 flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-white text-space-950 text-sm font-semibold hover:bg-slate-200 transition active:scale-[0.99] shadow-glow-blue"
+              type="submit" disabled={busy}
+              className="w-full mt-2 flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-white text-space-950 text-sm font-semibold hover:bg-slate-200 transition active:scale-[0.99] shadow-glow-blue disabled:opacity-60"
             >
-              {mode === "login" ? "Entrar no painel" : "Solicitar demonstração"} <ArrowRight className="size-4" />
+              {busy ? <Loader2 className="size-4 animate-spin" /> : <>
+                {mode === "login" ? "Entrar no painel" : "Criar conta"} <ArrowRight className="size-4" />
+              </>}
             </button>
           </form>
 
-          <p className="mt-6 text-sm text-slate-400 text-center">
-            {mode === "login" ? "Ainda não é cliente Loopin? " : "Já tem conta? "}
+          <div className="mt-4 flex items-center justify-between text-xs">
             <button onClick={() => setMode(mode === "login" ? "signup" : "login")} className="text-accent-blue hover:underline font-medium">
-              {mode === "login" ? "Falar com especialista" : "Entrar"}
+              {mode === "login" ? "Ainda não é cliente? Criar conta" : "Já tenho conta — entrar"}
             </button>
-          </p>
+            {mode === "login" && (
+              <button onClick={handleReset} className="text-slate-400 hover:text-white">Esqueci minha senha</button>
+            )}
+          </div>
 
           <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.02] p-4 text-xs text-slate-400">
             É cliente final de um estabelecimento? Acesse seu cartão pelo QR Code da loja —
