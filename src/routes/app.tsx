@@ -9,26 +9,29 @@ export const Route = createFileRoute("/app")({
 });
 
 function AppLayout() {
-  const { user, loading, signOut } = useAuth();
+  const { user, loading, initialized, signOut } = useAuth();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isLoginRoute = pathname === "/app/login";
 
   useEffect(() => {
     if (isLoginRoute) return;
-    if (loading) return;
+    if (!initialized || loading) return;
     if (!user) {
-      navigate({ to: "/app/login" });
+      console.log("[auth] redirect iniciado", { origin: pathname, destination: "/app/login", reason: "missing_user" });
+      navigate({ to: "/app/login", replace: true });
       return;
     }
     if (user.role !== "ESTABLISHMENT") {
-      navigate({ to: routeForRole(user.role) });
+      const destination = routeForRole(user.role);
+      console.log("[auth] redirect iniciado", { origin: pathname, destination, reason: "wrong_role" });
+      navigate({ to: destination, replace: true });
       return;
     }
     if (!user.enabled) {
-      signOut().then(() => navigate({ to: "/app/login" }));
+      signOut().then(() => navigate({ to: "/app/login", replace: true }));
     }
-  }, [user, loading, navigate, isLoginRoute, signOut]);
+  }, [user, loading, initialized, navigate, isLoginRoute, signOut, pathname]);
 
   if (isLoginRoute) {
     return (
@@ -39,12 +42,12 @@ function AppLayout() {
     );
   }
 
-  if (loading || !user || user.role !== "ESTABLISHMENT" || !user.enabled) {
+  if (!initialized || loading || !user || user.role !== "ESTABLISHMENT" || !user.enabled) {
     return (
       <div className="min-h-screen grid place-items-center bg-space-950 text-slate-300 text-sm">
         {user && !user.enabled
           ? "Sua conta foi desabilitada. Entre em contato com o suporte."
-          : "Verificando sessão…"}
+          : "Entrando no painel…"}
       </div>
     );
   }
