@@ -13,10 +13,12 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppIndexRouteImport } from './routes/app.index'
+import { Route as AppWhatsappRouteImport } from './routes/app.whatsapp'
 import { Route as AppWalletRouteImport } from './routes/app.wallet'
 import { Route as AppQrCodesRouteImport } from './routes/app.qr-codes'
 import { Route as AppPushRouteImport } from './routes/app.push'
 import { Route as AppClientesRouteImport } from './routes/app.clientes'
+import { Route as AppChatbotRouteImport } from './routes/app.chatbot'
 import { Route as AppCampanhasRouteImport } from './routes/app.campanhas'
 
 const LoginRoute = LoginRouteImport.update({
@@ -39,6 +41,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppWhatsappRoute = AppWhatsappRouteImport.update({
+  id: '/whatsapp',
+  path: '/whatsapp',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppWalletRoute = AppWalletRouteImport.update({
   id: '/wallet',
   path: '/wallet',
@@ -59,6 +66,11 @@ const AppClientesRoute = AppClientesRouteImport.update({
   path: '/clientes',
   getParentRoute: () => AppRoute,
 } as any)
+const AppChatbotRoute = AppChatbotRouteImport.update({
+  id: '/chatbot',
+  path: '/chatbot',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppCampanhasRoute = AppCampanhasRouteImport.update({
   id: '/campanhas',
   path: '/campanhas',
@@ -70,20 +82,24 @@ export interface FileRoutesByFullPath {
   '/app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/app/campanhas': typeof AppCampanhasRoute
+  '/app/chatbot': typeof AppChatbotRoute
   '/app/clientes': typeof AppClientesRoute
   '/app/push': typeof AppPushRoute
   '/app/qr-codes': typeof AppQrCodesRoute
   '/app/wallet': typeof AppWalletRoute
+  '/app/whatsapp': typeof AppWhatsappRoute
   '/app/': typeof AppIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/app/campanhas': typeof AppCampanhasRoute
+  '/app/chatbot': typeof AppChatbotRoute
   '/app/clientes': typeof AppClientesRoute
   '/app/push': typeof AppPushRoute
   '/app/qr-codes': typeof AppQrCodesRoute
   '/app/wallet': typeof AppWalletRoute
+  '/app/whatsapp': typeof AppWhatsappRoute
   '/app': typeof AppIndexRoute
 }
 export interface FileRoutesById {
@@ -92,10 +108,12 @@ export interface FileRoutesById {
   '/app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/app/campanhas': typeof AppCampanhasRoute
+  '/app/chatbot': typeof AppChatbotRoute
   '/app/clientes': typeof AppClientesRoute
   '/app/push': typeof AppPushRoute
   '/app/qr-codes': typeof AppQrCodesRoute
   '/app/wallet': typeof AppWalletRoute
+  '/app/whatsapp': typeof AppWhatsappRoute
   '/app/': typeof AppIndexRoute
 }
 export interface FileRouteTypes {
@@ -105,20 +123,24 @@ export interface FileRouteTypes {
     | '/app'
     | '/login'
     | '/app/campanhas'
+    | '/app/chatbot'
     | '/app/clientes'
     | '/app/push'
     | '/app/qr-codes'
     | '/app/wallet'
+    | '/app/whatsapp'
     | '/app/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/login'
     | '/app/campanhas'
+    | '/app/chatbot'
     | '/app/clientes'
     | '/app/push'
     | '/app/qr-codes'
     | '/app/wallet'
+    | '/app/whatsapp'
     | '/app'
   id:
     | '__root__'
@@ -126,10 +148,12 @@ export interface FileRouteTypes {
     | '/app'
     | '/login'
     | '/app/campanhas'
+    | '/app/chatbot'
     | '/app/clientes'
     | '/app/push'
     | '/app/qr-codes'
     | '/app/wallet'
+    | '/app/whatsapp'
     | '/app/'
   fileRoutesById: FileRoutesById
 }
@@ -169,6 +193,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/whatsapp': {
+      id: '/app/whatsapp'
+      path: '/whatsapp'
+      fullPath: '/app/whatsapp'
+      preLoaderRoute: typeof AppWhatsappRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/wallet': {
       id: '/app/wallet'
       path: '/wallet'
@@ -197,6 +228,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppClientesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/chatbot': {
+      id: '/app/chatbot'
+      path: '/chatbot'
+      fullPath: '/app/chatbot'
+      preLoaderRoute: typeof AppChatbotRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/campanhas': {
       id: '/app/campanhas'
       path: '/campanhas'
@@ -209,19 +247,23 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppCampanhasRoute: typeof AppCampanhasRoute
+  AppChatbotRoute: typeof AppChatbotRoute
   AppClientesRoute: typeof AppClientesRoute
   AppPushRoute: typeof AppPushRoute
   AppQrCodesRoute: typeof AppQrCodesRoute
   AppWalletRoute: typeof AppWalletRoute
+  AppWhatsappRoute: typeof AppWhatsappRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppCampanhasRoute: AppCampanhasRoute,
+  AppChatbotRoute: AppChatbotRoute,
   AppClientesRoute: AppClientesRoute,
   AppPushRoute: AppPushRoute,
   AppQrCodesRoute: AppQrCodesRoute,
   AppWalletRoute: AppWalletRoute,
+  AppWhatsappRoute: AppWhatsappRoute,
   AppIndexRoute: AppIndexRoute,
 }
 
