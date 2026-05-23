@@ -20,7 +20,7 @@ import { useState } from "react";
 
 const nav = [
   { group: "Visão geral", items: [
-    { to: "/app", label: "Dashboard", icon: LayoutDashboard, exact: true },
+    { to: "/app/dashboard", label: "Dashboard", icon: LayoutDashboard, exact: true },
     { to: "/app/clientes", label: "Clientes", icon: Users },
     { to: "/app/wallet", label: "Wallet Digital", icon: Wallet },
     { to: "/app/personalizar", label: "Personalizar Card", icon: Palette },
@@ -69,7 +69,7 @@ export function Sidebar() {
               </AlertDialogCancel>
               <AlertDialogAction
                 className="bg-accent-orange text-white hover:bg-accent-orange/90"
-                onClick={() => navigate({ to: "/app" })}
+                onClick={() => navigate({ to: "/app/dashboard" })}
               >
                 Ir para início
               </AlertDialogAction>
