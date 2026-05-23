@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { Sidebar } from "@/components/loopin/Sidebar";
 import { AmbientGlows } from "@/components/loopin/AmbientGlows";
@@ -11,16 +11,28 @@ export const Route = createFileRoute("/app")({
 function AppLayout() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isLoginRoute = pathname === "/app/login";
 
   useEffect(() => {
+    if (isLoginRoute) return;
     if (!user) {
-      navigate({ to: "/login" });
+      navigate({ to: "/app/login" });
       return;
     }
     if (user.role !== "ESTABLISHMENT") {
       navigate({ to: routeForRole(user.role) });
     }
-  }, [user, navigate]);
+  }, [user, navigate, isLoginRoute]);
+
+  if (isLoginRoute) {
+    return (
+      <div className="min-h-screen relative bg-space-950">
+        <AmbientGlows />
+        <Outlet />
+      </div>
+    );
+  }
 
   if (!user || user.role !== "ESTABLISHMENT") {
     return (

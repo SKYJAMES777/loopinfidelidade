@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { AdminSidebar } from "@/components/loopin/AdminSidebar";
 import { AmbientGlows } from "@/components/loopin/AmbientGlows";
@@ -12,11 +12,23 @@ export const Route = createFileRoute("/admin")({
 function AdminLayout() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isLoginRoute = pathname === "/admin/login";
 
   useEffect(() => {
-    if (!user) { navigate({ to: "/login" }); return; }
+    if (isLoginRoute) return;
+    if (!user) { navigate({ to: "/admin/login" }); return; }
     if (user.role !== "SUPER_ADMIN") navigate({ to: routeForRole(user.role) });
-  }, [user, navigate]);
+  }, [user, navigate, isLoginRoute]);
+
+  if (isLoginRoute) {
+    return (
+      <div className="min-h-screen relative bg-space-950">
+        <AmbientGlows />
+        <Outlet />
+      </div>
+    );
+  }
 
   if (!user || user.role !== "SUPER_ADMIN") {
     return (
