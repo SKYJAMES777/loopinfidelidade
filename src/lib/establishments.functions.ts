@@ -1,0 +1,79 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+
+async function assertSuperAdmin(userId: string) {
+  const { data, error } = await supabaseAdmin
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", userId)
+    .eq("role", "SUPER_ADMIN")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("Forbidden: Super Admin required");
+}
+
+export type EstablishmentRow = {
+  id: string;
+  name: string | null;
+  tenant: string | null;
+  email: string;
+  enabled: boolean;
+  created_at: string;
+};
+
+export const listEstablishments = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<EstablishmentRow[]> => {
+    await assertSuperAdmin(context.userId);
+
+    // Establishment user ids
+    const { data: roles, error: rolesErr } = await supabaseAdmin
+      .from("user_roles")
+      .select("user_id")
+      .eq("role", "ESTABLISHMENT");
+    if (rolesErr) throw new Error(rolesErr.message);
+
+    const ids = (roles ?? []).map((r) => r.user_id);
+    if (ids.length === 0) return [];
+
+    const { data: profiles, error: profErr } = await supabaseAdmin
+      .from("profiles")
+      .select("id, name, tenant, enabled, created_at")
+      .in("id", ids);
+    if (profErr) throw new Error(profErr.message);
+
+    // Fetch emails from auth via admin API
+    const emailById = new Map<string, string>();
+    await Promise.all(
+      ids.map(async (id) => {
+        const { data } = await supabaseAdmin.auth.admin.getUserById(id);
+        if (data?.user?.email) emailById.set(id, data.user.email);
+      }),
+    );
+
+    return (profiles ?? []).map((p) => ({
+      id: p.id,
+      name: p.name,
+      tenant: p.tenant,
+      enabled: p.enabled,
+      created_at: p.created_at,
+      email: emailById.get(p.id) ?? "",
+    }));
+  });
+
+export const setEstablishmentEnabled = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z.object({ id: z.string().uuid(), enabled: z.boolean() }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertSuperAdmin(context.userId);
+    const { error } = await supabaseAdmin
+      .from("profiles")
+      .update({ enabled: data.enabled })
+      .eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
