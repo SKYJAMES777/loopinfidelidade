@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { customerCards } from "@/lib/pwa-mock";
 import { QrCode, Plus, Sparkles, CreditCard } from "lucide-react";
-import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/pwa/")({
   head: () => ({ meta: [{ title: "Meus cartões — Loopin" }] }),
@@ -9,12 +8,11 @@ export const Route = createFileRoute("/pwa/")({
 });
 
 function PwaCards() {
-  const { user } = useAuth();
   return (
     <div className="px-5 pt-10 space-y-6">
       <header className="flex items-center justify-between">
         <div>
-          <p className="text-[11px] uppercase tracking-widest text-accent-orange font-semibold">Olá, {user?.name?.split(" ")[0] ?? "cliente"}</p>
+          <p className="text-[11px] uppercase tracking-widest text-accent-orange font-semibold">Sua carteira</p>
           <h1 className="text-2xl font-bold text-white tracking-tight mt-1">Minha carteira</h1>
         </div>
         <button className="size-10 rounded-full bg-white/5 border border-white/10 grid place-items-center text-white">

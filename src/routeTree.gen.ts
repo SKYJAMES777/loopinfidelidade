@@ -20,6 +20,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as PwaRewardsRouteImport } from './routes/pwa.rewards'
 import { Route as PwaProfileRouteImport } from './routes/pwa.profile'
 import { Route as PwaHistoryRouteImport } from './routes/pwa.history'
+import { Route as CardIdRouteImport } from './routes/card.$id'
 import { Route as AppWhatsappRouteImport } from './routes/app.whatsapp'
 import { Route as AppWalletRouteImport } from './routes/app.wallet'
 import { Route as AppRelatoriosRouteImport } from './routes/app.relatorios'
@@ -27,6 +28,7 @@ import { Route as AppQrCodesRouteImport } from './routes/app.qr-codes'
 import { Route as AppPushRouteImport } from './routes/app.push'
 import { Route as AppPremiosRouteImport } from './routes/app.premios'
 import { Route as AppPersonalizarRouteImport } from './routes/app.personalizar'
+import { Route as AppLoginRouteImport } from './routes/app.login'
 import { Route as AppInstalarRouteImport } from './routes/app.instalar'
 import { Route as AppFidelidadeRouteImport } from './routes/app.fidelidade'
 import { Route as AppConfiguracoesRouteImport } from './routes/app.configuracoes'
@@ -36,6 +38,7 @@ import { Route as AppCategoriasRouteImport } from './routes/app.categorias'
 import { Route as AppCampanhasRouteImport } from './routes/app.campanhas'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminPlansRouteImport } from './routes/admin.plans'
+import { Route as AdminLoginRouteImport } from './routes/admin.login'
 import { Route as AdminCompaniesRouteImport } from './routes/admin.companies'
 import { Route as AdminBillingRouteImport } from './routes/admin.billing'
 
@@ -94,6 +97,11 @@ const PwaHistoryRoute = PwaHistoryRouteImport.update({
   path: '/history',
   getParentRoute: () => PwaRoute,
 } as any)
+const CardIdRoute = CardIdRouteImport.update({
+  id: '/card/$id',
+  path: '/card/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppWhatsappRoute = AppWhatsappRouteImport.update({
   id: '/whatsapp',
   path: '/whatsapp',
@@ -127,6 +135,11 @@ const AppPremiosRoute = AppPremiosRouteImport.update({
 const AppPersonalizarRoute = AppPersonalizarRouteImport.update({
   id: '/personalizar',
   path: '/personalizar',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLoginRoute = AppLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => AppRoute,
 } as any)
 const AppInstalarRoute = AppInstalarRouteImport.update({
@@ -174,6 +187,11 @@ const AdminPlansRoute = AdminPlansRouteImport.update({
   path: '/plans',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminLoginRoute = AdminLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminCompaniesRoute = AdminCompaniesRouteImport.update({
   id: '/companies',
   path: '/companies',
@@ -193,6 +211,7 @@ export interface FileRoutesByFullPath {
   '/pwa': typeof PwaRouteWithChildren
   '/admin/billing': typeof AdminBillingRoute
   '/admin/companies': typeof AdminCompaniesRoute
+  '/admin/login': typeof AdminLoginRoute
   '/admin/plans': typeof AdminPlansRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/app/campanhas': typeof AppCampanhasRoute
@@ -202,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/app/configuracoes': typeof AppConfiguracoesRoute
   '/app/fidelidade': typeof AppFidelidadeRoute
   '/app/instalar': typeof AppInstalarRoute
+  '/app/login': typeof AppLoginRoute
   '/app/personalizar': typeof AppPersonalizarRoute
   '/app/premios': typeof AppPremiosRoute
   '/app/push': typeof AppPushRoute
@@ -209,6 +229,7 @@ export interface FileRoutesByFullPath {
   '/app/relatorios': typeof AppRelatoriosRoute
   '/app/wallet': typeof AppWalletRoute
   '/app/whatsapp': typeof AppWhatsappRoute
+  '/card/$id': typeof CardIdRoute
   '/pwa/history': typeof PwaHistoryRoute
   '/pwa/profile': typeof PwaProfileRoute
   '/pwa/rewards': typeof PwaRewardsRoute
@@ -221,6 +242,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/admin/billing': typeof AdminBillingRoute
   '/admin/companies': typeof AdminCompaniesRoute
+  '/admin/login': typeof AdminLoginRoute
   '/admin/plans': typeof AdminPlansRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/app/campanhas': typeof AppCampanhasRoute
@@ -230,6 +252,7 @@ export interface FileRoutesByTo {
   '/app/configuracoes': typeof AppConfiguracoesRoute
   '/app/fidelidade': typeof AppFidelidadeRoute
   '/app/instalar': typeof AppInstalarRoute
+  '/app/login': typeof AppLoginRoute
   '/app/personalizar': typeof AppPersonalizarRoute
   '/app/premios': typeof AppPremiosRoute
   '/app/push': typeof AppPushRoute
@@ -237,6 +260,7 @@ export interface FileRoutesByTo {
   '/app/relatorios': typeof AppRelatoriosRoute
   '/app/wallet': typeof AppWalletRoute
   '/app/whatsapp': typeof AppWhatsappRoute
+  '/card/$id': typeof CardIdRoute
   '/pwa/history': typeof PwaHistoryRoute
   '/pwa/profile': typeof PwaProfileRoute
   '/pwa/rewards': typeof PwaRewardsRoute
@@ -253,6 +277,7 @@ export interface FileRoutesById {
   '/pwa': typeof PwaRouteWithChildren
   '/admin/billing': typeof AdminBillingRoute
   '/admin/companies': typeof AdminCompaniesRoute
+  '/admin/login': typeof AdminLoginRoute
   '/admin/plans': typeof AdminPlansRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/app/campanhas': typeof AppCampanhasRoute
@@ -262,6 +287,7 @@ export interface FileRoutesById {
   '/app/configuracoes': typeof AppConfiguracoesRoute
   '/app/fidelidade': typeof AppFidelidadeRoute
   '/app/instalar': typeof AppInstalarRoute
+  '/app/login': typeof AppLoginRoute
   '/app/personalizar': typeof AppPersonalizarRoute
   '/app/premios': typeof AppPremiosRoute
   '/app/push': typeof AppPushRoute
@@ -269,6 +295,7 @@ export interface FileRoutesById {
   '/app/relatorios': typeof AppRelatoriosRoute
   '/app/wallet': typeof AppWalletRoute
   '/app/whatsapp': typeof AppWhatsappRoute
+  '/card/$id': typeof CardIdRoute
   '/pwa/history': typeof PwaHistoryRoute
   '/pwa/profile': typeof PwaProfileRoute
   '/pwa/rewards': typeof PwaRewardsRoute
@@ -286,6 +313,7 @@ export interface FileRouteTypes {
     | '/pwa'
     | '/admin/billing'
     | '/admin/companies'
+    | '/admin/login'
     | '/admin/plans'
     | '/admin/settings'
     | '/app/campanhas'
@@ -295,6 +323,7 @@ export interface FileRouteTypes {
     | '/app/configuracoes'
     | '/app/fidelidade'
     | '/app/instalar'
+    | '/app/login'
     | '/app/personalizar'
     | '/app/premios'
     | '/app/push'
@@ -302,6 +331,7 @@ export interface FileRouteTypes {
     | '/app/relatorios'
     | '/app/wallet'
     | '/app/whatsapp'
+    | '/card/$id'
     | '/pwa/history'
     | '/pwa/profile'
     | '/pwa/rewards'
@@ -314,6 +344,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/admin/billing'
     | '/admin/companies'
+    | '/admin/login'
     | '/admin/plans'
     | '/admin/settings'
     | '/app/campanhas'
@@ -323,6 +354,7 @@ export interface FileRouteTypes {
     | '/app/configuracoes'
     | '/app/fidelidade'
     | '/app/instalar'
+    | '/app/login'
     | '/app/personalizar'
     | '/app/premios'
     | '/app/push'
@@ -330,6 +362,7 @@ export interface FileRouteTypes {
     | '/app/relatorios'
     | '/app/wallet'
     | '/app/whatsapp'
+    | '/card/$id'
     | '/pwa/history'
     | '/pwa/profile'
     | '/pwa/rewards'
@@ -345,6 +378,7 @@ export interface FileRouteTypes {
     | '/pwa'
     | '/admin/billing'
     | '/admin/companies'
+    | '/admin/login'
     | '/admin/plans'
     | '/admin/settings'
     | '/app/campanhas'
@@ -354,6 +388,7 @@ export interface FileRouteTypes {
     | '/app/configuracoes'
     | '/app/fidelidade'
     | '/app/instalar'
+    | '/app/login'
     | '/app/personalizar'
     | '/app/premios'
     | '/app/push'
@@ -361,6 +396,7 @@ export interface FileRouteTypes {
     | '/app/relatorios'
     | '/app/wallet'
     | '/app/whatsapp'
+    | '/card/$id'
     | '/pwa/history'
     | '/pwa/profile'
     | '/pwa/rewards'
@@ -375,6 +411,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
   PwaRoute: typeof PwaRouteWithChildren
+  CardIdRoute: typeof CardIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -456,6 +493,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PwaHistoryRouteImport
       parentRoute: typeof PwaRoute
     }
+    '/card/$id': {
+      id: '/card/$id'
+      path: '/card/$id'
+      fullPath: '/card/$id'
+      preLoaderRoute: typeof CardIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/whatsapp': {
       id: '/app/whatsapp'
       path: '/whatsapp'
@@ -503,6 +547,13 @@ declare module '@tanstack/react-router' {
       path: '/personalizar'
       fullPath: '/app/personalizar'
       preLoaderRoute: typeof AppPersonalizarRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/login': {
+      id: '/app/login'
+      path: '/login'
+      fullPath: '/app/login'
+      preLoaderRoute: typeof AppLoginRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/instalar': {
@@ -568,6 +619,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPlansRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/login': {
+      id: '/admin/login'
+      path: '/login'
+      fullPath: '/admin/login'
+      preLoaderRoute: typeof AdminLoginRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/companies': {
       id: '/admin/companies'
       path: '/companies'
@@ -588,6 +646,7 @@ declare module '@tanstack/react-router' {
 interface AdminRouteChildren {
   AdminBillingRoute: typeof AdminBillingRoute
   AdminCompaniesRoute: typeof AdminCompaniesRoute
+  AdminLoginRoute: typeof AdminLoginRoute
   AdminPlansRoute: typeof AdminPlansRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -596,6 +655,7 @@ interface AdminRouteChildren {
 const AdminRouteChildren: AdminRouteChildren = {
   AdminBillingRoute: AdminBillingRoute,
   AdminCompaniesRoute: AdminCompaniesRoute,
+  AdminLoginRoute: AdminLoginRoute,
   AdminPlansRoute: AdminPlansRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminIndexRoute: AdminIndexRoute,
@@ -611,6 +671,7 @@ interface AppRouteChildren {
   AppConfiguracoesRoute: typeof AppConfiguracoesRoute
   AppFidelidadeRoute: typeof AppFidelidadeRoute
   AppInstalarRoute: typeof AppInstalarRoute
+  AppLoginRoute: typeof AppLoginRoute
   AppPersonalizarRoute: typeof AppPersonalizarRoute
   AppPremiosRoute: typeof AppPremiosRoute
   AppPushRoute: typeof AppPushRoute
@@ -629,6 +690,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppConfiguracoesRoute: AppConfiguracoesRoute,
   AppFidelidadeRoute: AppFidelidadeRoute,
   AppInstalarRoute: AppInstalarRoute,
+  AppLoginRoute: AppLoginRoute,
   AppPersonalizarRoute: AppPersonalizarRoute,
   AppPremiosRoute: AppPremiosRoute,
   AppPushRoute: AppPushRoute,
@@ -663,6 +725,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
   PwaRoute: PwaRouteWithChildren,
+  CardIdRoute: CardIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

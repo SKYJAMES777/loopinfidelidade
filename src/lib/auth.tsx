@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-export type Role = "SUPER_ADMIN" | "ESTABLISHMENT" | "CUSTOMER";
+export type Role = "SUPER_ADMIN" | "ESTABLISHMENT";
 
 export type AuthUser = {
   id: string;
@@ -24,12 +24,6 @@ export const MOCK_USERS: Record<string, AuthUser> = {
     email: "pizza@test.com",
     role: "ESTABLISHMENT",
     tenant: "Pizzaria Bella",
-  },
-  "cliente@test.com": {
-    id: "u_cust_1",
-    name: "Alex Marcondes",
-    email: "cliente@test.com",
-    role: "CUSTOMER",
   },
 };
 
@@ -78,8 +72,7 @@ export function useAuth() {
 
 export function routeForRole(role: Role): string {
   if (role === "SUPER_ADMIN") return "/admin";
-  if (role === "ESTABLISHMENT") return "/app";
-  return "/pwa";
+  return "/app";
 }
 
 export function getStoredUser(): AuthUser | null {
