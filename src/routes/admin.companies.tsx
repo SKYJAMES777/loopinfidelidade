@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Search, Building2 } from "lucide-react";
+import { Search, Building2, Plus } from "lucide-react";
 import { companies } from "@/lib/admin-mock";
+import { EmptyState } from "@/components/loopin/EmptyState";
 
 export const Route = createFileRoute("/admin/companies")({
   head: () => ({ meta: [{ title: "Estabelecimentos — Loopin Admin" }] }),
@@ -15,12 +16,24 @@ function AdminCompanies() {
           <h1 className="text-2xl font-bold text-white tracking-tight">Estabelecimentos</h1>
           <p className="text-sm text-slate-400 mt-1">{companies.length} contas cadastradas no Loopin.</p>
         </div>
-        <div className="flex items-center gap-2 px-3.5 py-2 bg-white/[0.04] border border-white/5 rounded-full text-sm w-72">
-          <Search className="size-4 text-slate-500" />
-          <input className="bg-transparent outline-none flex-1 placeholder:text-slate-500 text-slate-200" placeholder="Buscar lojista..." />
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 px-3.5 py-2 bg-white/[0.04] border border-white/5 rounded-full text-sm w-72">
+            <Search className="size-4 text-slate-500" />
+            <input className="bg-transparent outline-none flex-1 placeholder:text-slate-500 text-slate-200" placeholder="Buscar lojista..." />
+          </div>
+          <button className="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-space-950 text-sm font-semibold rounded-full hover:bg-slate-200 transition">
+            <Plus className="size-4" /> Novo estabelecimento
+          </button>
         </div>
       </div>
 
+      {companies.length === 0 ? (
+        <EmptyState
+          icon={Building2}
+          title="Nenhum estabelecimento cadastrado ainda."
+          description="Cadastre o primeiro lojista para começar a operar a plataforma."
+        />
+      ) : (
       <div className="rounded-3xl border border-white/5 bg-white/[0.03] overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-white/[0.02] text-[11px] uppercase tracking-widest text-slate-500">
@@ -63,6 +76,7 @@ function AdminCompanies() {
           </tbody>
         </table>
       </div>
+      )}
     </div>
   );
 }

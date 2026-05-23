@@ -29,9 +29,9 @@ function WalletPage() {
   };
 
   const stats = [
-    { icon: Users, label: "Clientes ativos", value: "1.284" },
-    { icon: WalletIcon, label: "Cashback emitido", value: "R$ 8.420" },
-    { icon: TrendingUp, label: "Pontos em circulação", value: "126.4k" },
+    { icon: Users, label: "Clientes ativos", value: "0" },
+    { icon: WalletIcon, label: "Cashback emitido", value: "R$ 0,00" },
+    { icon: TrendingUp, label: "Pontos em circulação", value: "0" },
   ];
 
   return (

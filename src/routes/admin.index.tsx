@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Building2, DollarSign, CreditCard, TrendingUp } from "lucide-react";
+import { Building2, DollarSign, CreditCard, TrendingUp, Plus } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { companies, adminInvoices } from "@/lib/admin-mock";
 
 export const Route = createFileRoute("/admin/")({
@@ -14,10 +15,12 @@ function AdminDashboard() {
 
   const kpis = [
     { l: "Estabelecimentos", v: companies.length, sub: `${active} ativos`, icon: Building2, color: "text-accent-blue" },
-    { l: "MRR Global", v: `R$ ${totalMRR.toLocaleString("pt-BR")}`, sub: "+12% vs mês anterior", icon: DollarSign, color: "text-accent-neon" },
+    { l: "MRR Global", v: `R$ ${totalMRR.toLocaleString("pt-BR")}`, sub: "sem faturas no período", icon: DollarSign, color: "text-accent-neon" },
     { l: "Cartões ativos", v: activeCards.toLocaleString("pt-BR"), sub: "em todas as bases", icon: CreditCard, color: "text-accent-orange" },
-    { l: "Crescimento", v: "+24%", sub: "novos lojistas / mês", icon: TrendingUp, color: "text-accent-blue" },
+    { l: "Crescimento", v: "0%", sub: "novos lojistas / mês", icon: TrendingUp, color: "text-accent-blue" },
   ];
+
+  const hasCompanies = companies.length > 0;
 
   return (
     <div className="p-10 space-y-8">
@@ -43,6 +46,23 @@ function AdminDashboard() {
         })}
       </div>
 
+      {!hasCompanies ? (
+        <div className="rounded-3xl border border-dashed border-white/10 bg-white/[0.02] p-14 text-center">
+          <div className="size-14 rounded-2xl bg-white/5 grid place-items-center mx-auto mb-5">
+            <Building2 className="size-6 text-accent-orange" />
+          </div>
+          <h2 className="text-white font-semibold text-lg">Nenhum estabelecimento cadastrado ainda.</h2>
+          <p className="text-sm text-slate-400 mt-2 max-w-md mx-auto">
+            Crie o primeiro estabelecimento para começar a operar a plataforma Loopin e emitir cartões fidelidade.
+          </p>
+          <Link
+            to="/admin/companies"
+            className="inline-flex items-center gap-2 mt-6 px-5 py-2.5 bg-white text-space-950 text-sm font-semibold rounded-full hover:bg-slate-200 transition"
+          >
+            <Plus className="size-4" /> Criar Primeiro Estabelecimento
+          </Link>
+        </div>
+      ) : (
       <div className="grid lg:grid-cols-2 gap-6">
         <div className="p-6 rounded-3xl bg-white/[0.03] border border-white/5">
           <h3 className="text-white font-semibold mb-4">Top estabelecimentos por MRR</h3>
@@ -81,6 +101,7 @@ function AdminDashboard() {
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }
