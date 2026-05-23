@@ -9,13 +9,14 @@ export const Route = createFileRoute("/app")({
 });
 
 function AppLayout() {
-  const { user, signOut } = useAuth();
+  const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isLoginRoute = pathname === "/app/login";
 
   useEffect(() => {
     if (isLoginRoute) return;
+    if (loading) return;
     if (!user) {
       navigate({ to: "/app/login" });
       return;
@@ -27,7 +28,7 @@ function AppLayout() {
     if (!user.enabled) {
       signOut().then(() => navigate({ to: "/app/login" }));
     }
-  }, [user, navigate, isLoginRoute, signOut]);
+  }, [user, loading, navigate, isLoginRoute, signOut]);
 
   if (isLoginRoute) {
     return (
@@ -38,7 +39,7 @@ function AppLayout() {
     );
   }
 
-  if (!user || user.role !== "ESTABLISHMENT" || !user.enabled) {
+  if (loading || !user || user.role !== "ESTABLISHMENT" || !user.enabled) {
     return (
       <div className="min-h-screen grid place-items-center bg-space-950 text-slate-300 text-sm">
         {user && !user.enabled
