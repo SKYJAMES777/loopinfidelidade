@@ -19,6 +19,7 @@ import { Route as AppRelatoriosRouteImport } from './routes/app.relatorios'
 import { Route as AppQrCodesRouteImport } from './routes/app.qr-codes'
 import { Route as AppPushRouteImport } from './routes/app.push'
 import { Route as AppPremiosRouteImport } from './routes/app.premios'
+import { Route as AppPersonalizarRouteImport } from './routes/app.personalizar'
 import { Route as AppFidelidadeRouteImport } from './routes/app.fidelidade'
 import { Route as AppConfiguracoesRouteImport } from './routes/app.configuracoes'
 import { Route as AppClientesRouteImport } from './routes/app.clientes'
@@ -76,6 +77,11 @@ const AppPremiosRoute = AppPremiosRouteImport.update({
   path: '/premios',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPersonalizarRoute = AppPersonalizarRouteImport.update({
+  id: '/personalizar',
+  path: '/personalizar',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppFidelidadeRoute = AppFidelidadeRouteImport.update({
   id: '/fidelidade',
   path: '/fidelidade',
@@ -117,6 +123,7 @@ export interface FileRoutesByFullPath {
   '/app/clientes': typeof AppClientesRoute
   '/app/configuracoes': typeof AppConfiguracoesRoute
   '/app/fidelidade': typeof AppFidelidadeRoute
+  '/app/personalizar': typeof AppPersonalizarRoute
   '/app/premios': typeof AppPremiosRoute
   '/app/push': typeof AppPushRoute
   '/app/qr-codes': typeof AppQrCodesRoute
@@ -134,6 +141,7 @@ export interface FileRoutesByTo {
   '/app/clientes': typeof AppClientesRoute
   '/app/configuracoes': typeof AppConfiguracoesRoute
   '/app/fidelidade': typeof AppFidelidadeRoute
+  '/app/personalizar': typeof AppPersonalizarRoute
   '/app/premios': typeof AppPremiosRoute
   '/app/push': typeof AppPushRoute
   '/app/qr-codes': typeof AppQrCodesRoute
@@ -153,6 +161,7 @@ export interface FileRoutesById {
   '/app/clientes': typeof AppClientesRoute
   '/app/configuracoes': typeof AppConfiguracoesRoute
   '/app/fidelidade': typeof AppFidelidadeRoute
+  '/app/personalizar': typeof AppPersonalizarRoute
   '/app/premios': typeof AppPremiosRoute
   '/app/push': typeof AppPushRoute
   '/app/qr-codes': typeof AppQrCodesRoute
@@ -173,6 +182,7 @@ export interface FileRouteTypes {
     | '/app/clientes'
     | '/app/configuracoes'
     | '/app/fidelidade'
+    | '/app/personalizar'
     | '/app/premios'
     | '/app/push'
     | '/app/qr-codes'
@@ -190,6 +200,7 @@ export interface FileRouteTypes {
     | '/app/clientes'
     | '/app/configuracoes'
     | '/app/fidelidade'
+    | '/app/personalizar'
     | '/app/premios'
     | '/app/push'
     | '/app/qr-codes'
@@ -208,6 +219,7 @@ export interface FileRouteTypes {
     | '/app/clientes'
     | '/app/configuracoes'
     | '/app/fidelidade'
+    | '/app/personalizar'
     | '/app/premios'
     | '/app/push'
     | '/app/qr-codes'
@@ -295,6 +307,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPremiosRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/personalizar': {
+      id: '/app/personalizar'
+      path: '/personalizar'
+      fullPath: '/app/personalizar'
+      preLoaderRoute: typeof AppPersonalizarRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/fidelidade': {
       id: '/app/fidelidade'
       path: '/fidelidade'
@@ -347,6 +366,7 @@ interface AppRouteChildren {
   AppClientesRoute: typeof AppClientesRoute
   AppConfiguracoesRoute: typeof AppConfiguracoesRoute
   AppFidelidadeRoute: typeof AppFidelidadeRoute
+  AppPersonalizarRoute: typeof AppPersonalizarRoute
   AppPremiosRoute: typeof AppPremiosRoute
   AppPushRoute: typeof AppPushRoute
   AppQrCodesRoute: typeof AppQrCodesRoute
@@ -363,6 +383,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppClientesRoute: AppClientesRoute,
   AppConfiguracoesRoute: AppConfiguracoesRoute,
   AppFidelidadeRoute: AppFidelidadeRoute,
+  AppPersonalizarRoute: AppPersonalizarRoute,
   AppPremiosRoute: AppPremiosRoute,
   AppPushRoute: AppPushRoute,
   AppQrCodesRoute: AppQrCodesRoute,
@@ -382,3 +403,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
