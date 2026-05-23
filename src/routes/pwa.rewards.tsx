@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { customerRewards } from "@/lib/pwa-mock";
+import { Gift } from "lucide-react";
+import { EmptyState } from "@/components/loopin/EmptyState";
 
 export const Route = createFileRoute("/pwa/rewards")({
   head: () => ({ meta: [{ title: "Prêmios — Loopin" }] }),
@@ -13,6 +15,9 @@ function PwaRewards() {
         <p className="text-[11px] uppercase tracking-widest text-accent-neon font-semibold">Prêmios disponíveis</p>
         <h1 className="text-2xl font-bold text-white tracking-tight mt-1">Troque seus pontos</h1>
       </header>
+      {customerRewards.length === 0 ? (
+        <EmptyState icon={Gift} title="Nenhum prêmio disponível" description="Adicione um cartão fidelidade para ver os prêmios que você pode resgatar." />
+      ) : (
       <div className="grid grid-cols-2 gap-3">
         {customerRewards.map((r) => (
           <article key={r.id} className="p-4 rounded-2xl bg-white/[0.04] border border-white/10">
@@ -26,6 +31,7 @@ function PwaRewards() {
           </article>
         ))}
       </div>
+      )}
     </div>
   );
 }

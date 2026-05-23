@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { TopBar } from "@/components/loopin/TopBar";
 import { PageHeader } from "@/components/loopin/PageHeader";
+import { EmptyState } from "@/components/loopin/EmptyState";
 import { rewards } from "@/lib/mock-data";
 import { Plus, Gift } from "lucide-react";
 
@@ -24,6 +25,9 @@ function PremiosPage() {
           }
         />
 
+        {rewards.length === 0 ? (
+          <EmptyState icon={Gift} title="Nenhum prêmio cadastrado" description="Crie prêmios resgatáveis por pontos para incentivar visitas e fidelidade." />
+        ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {rewards.map((r) => (
             <div key={r.id} className="p-6 rounded-3xl bg-white/[0.03] border border-white/5 hover:border-white/10 transition">
@@ -39,6 +43,7 @@ function PremiosPage() {
             </div>
           ))}
         </div>
+        )}
       </div>
     </>
   );

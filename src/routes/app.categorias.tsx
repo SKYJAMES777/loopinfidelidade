@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { TopBar } from "@/components/loopin/TopBar";
 import { PageHeader } from "@/components/loopin/PageHeader";
+import { EmptyState } from "@/components/loopin/EmptyState";
 import { categories } from "@/lib/mock-data";
 import { Plus, Tag } from "lucide-react";
 
@@ -24,6 +25,9 @@ function CategoriasPage() {
           }
         />
 
+        {categories.length === 0 ? (
+          <EmptyState icon={Tag} title="Nenhuma categoria criada" description="Cadastre categorias de consumo para segmentar campanhas por preferência do cliente." />
+        ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {categories.map((c) => (
             <div key={c.id} className="p-6 rounded-3xl bg-white/[0.03] border border-white/5 hover:border-white/10 transition">
@@ -40,6 +44,7 @@ function CategoriasPage() {
             </div>
           ))}
         </div>
+        )}
       </div>
     </>
   );

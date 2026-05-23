@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { customerCards } from "@/lib/pwa-mock";
-import { QrCode, Plus, Sparkles } from "lucide-react";
+import { QrCode, Plus, Sparkles, CreditCard } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/pwa/")({
@@ -22,6 +22,20 @@ function PwaCards() {
         </button>
       </header>
 
+      {customerCards.length === 0 ? (
+        <div className="rounded-3xl border border-dashed border-white/10 bg-white/[0.03] p-8 text-center">
+          <div className="size-14 rounded-2xl bg-white/5 grid place-items-center mx-auto mb-4">
+            <CreditCard className="size-6 text-accent-orange" />
+          </div>
+          <h2 className="text-white font-semibold">Você ainda não possui cartões fidelidade.</h2>
+          <p className="text-sm text-slate-400 mt-2">
+            Escaneie o QR Code de um estabelecimento Loopin para adicionar seu primeiro cartão.
+          </p>
+          <button className="inline-flex items-center gap-2 mt-6 px-5 py-3 bg-white text-space-950 text-sm font-semibold rounded-full hover:bg-slate-200 transition">
+            <QrCode className="size-4" /> Escanear QR Code
+          </button>
+        </div>
+      ) : (
       <div className="space-y-4">
         {customerCards.map((c) => (
           <article key={c.id} className={`relative rounded-3xl p-5 bg-gradient-to-br ${c.gradient} text-white shadow-2xl overflow-hidden`}>
@@ -50,6 +64,7 @@ function PwaCards() {
           </article>
         ))}
       </div>
+      )}
     </div>
   );
 }

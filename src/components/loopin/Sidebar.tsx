@@ -81,7 +81,7 @@ export function Sidebar() {
           <div className="h-1.5 w-full bg-space-950 rounded-full overflow-hidden">
             <div className="h-full bg-accent-orange shadow-glow-orange" style={{ width: "74.2%" }} />
           </div>
-          <p className="mt-2 text-[11px] text-slate-400">742 de 1000 cartões ativos</p>
+          <p className="mt-2 text-[11px] text-slate-400">0 de 1000 cartões ativos</p>
         </div>
       </div>
     </aside>

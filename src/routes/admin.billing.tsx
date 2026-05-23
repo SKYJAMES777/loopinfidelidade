@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { adminInvoices } from "@/lib/admin-mock";
+import { Receipt } from "lucide-react";
+import { EmptyState } from "@/components/loopin/EmptyState";
 
 export const Route = createFileRoute("/admin/billing")({
   head: () => ({ meta: [{ title: "Cobranças — Loopin Admin" }] }),
@@ -31,6 +33,9 @@ function AdminBilling() {
         ))}
       </div>
 
+      {adminInvoices.length === 0 ? (
+        <EmptyState icon={Receipt} title="Nenhuma fatura emitida" description="As cobranças aparecerão aqui assim que os estabelecimentos forem ativados." />
+      ) : (
       <div className="rounded-3xl border border-white/5 bg-white/[0.03] overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-white/[0.02] text-[11px] uppercase tracking-widest text-slate-500">
@@ -63,6 +68,7 @@ function AdminBilling() {
           </tbody>
         </table>
       </div>
+      )}
     </div>
   );
 }
