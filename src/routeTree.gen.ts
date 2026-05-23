@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as PwaRouteImport } from './routes/pwa'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppRouteImport } from './routes/app'
@@ -42,6 +43,11 @@ import { Route as AdminLoginRouteImport } from './routes/admin.login'
 import { Route as AdminCompaniesRouteImport } from './routes/admin.companies'
 import { Route as AdminBillingRouteImport } from './routes/admin.billing'
 
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PwaRoute = PwaRouteImport.update({
   id: '/pwa',
   path: '/pwa',
@@ -209,6 +215,7 @@ export interface FileRoutesByFullPath {
   '/app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/pwa': typeof PwaRouteWithChildren
+  '/reset-password': typeof ResetPasswordRoute
   '/admin/billing': typeof AdminBillingRoute
   '/admin/companies': typeof AdminCompaniesRoute
   '/admin/login': typeof AdminLoginRoute
@@ -240,6 +247,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/admin/billing': typeof AdminBillingRoute
   '/admin/companies': typeof AdminCompaniesRoute
   '/admin/login': typeof AdminLoginRoute
@@ -275,6 +283,7 @@ export interface FileRoutesById {
   '/app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/pwa': typeof PwaRouteWithChildren
+  '/reset-password': typeof ResetPasswordRoute
   '/admin/billing': typeof AdminBillingRoute
   '/admin/companies': typeof AdminCompaniesRoute
   '/admin/login': typeof AdminLoginRoute
@@ -311,6 +320,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/login'
     | '/pwa'
+    | '/reset-password'
     | '/admin/billing'
     | '/admin/companies'
     | '/admin/login'
@@ -342,6 +352,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/login'
+    | '/reset-password'
     | '/admin/billing'
     | '/admin/companies'
     | '/admin/login'
@@ -376,6 +387,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/login'
     | '/pwa'
+    | '/reset-password'
     | '/admin/billing'
     | '/admin/companies'
     | '/admin/login'
@@ -411,11 +423,19 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
   PwaRoute: typeof PwaRouteWithChildren
+  ResetPasswordRoute: typeof ResetPasswordRoute
   CardIdRoute: typeof CardIdRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pwa': {
       id: '/pwa'
       path: '/pwa'
@@ -725,6 +745,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
   PwaRoute: PwaRouteWithChildren,
+  ResetPasswordRoute: ResetPasswordRoute,
   CardIdRoute: CardIdRoute,
 }
 export const routeTree = rootRouteImport
