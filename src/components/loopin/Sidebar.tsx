@@ -2,6 +2,7 @@ import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import {
   LayoutDashboard, Users, Wallet, QrCode, Megaphone, BellRing,
   MessageCircle, Bot, Sparkles, Tag, Gift, BarChart3, Settings, Palette, Smartphone,
+  Menu, X,
 } from "lucide-react";
 import { Logo } from "./Logo";
 import { cn } from "@/lib/utils";
@@ -46,10 +47,41 @@ export function Sidebar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  // close mobile drawer on navigation
+  const handleNavClick = () => setMobileOpen(false);
 
   return (
-    <aside className="fixed left-0 top-0 h-screen w-64 border-r border-white/5 bg-space-950/60 backdrop-blur-xl z-40 flex flex-col">
-      <div className="p-6">
+    <>
+      {/* Mobile top bar */}
+      <div className="lg:hidden fixed top-0 left-0 right-0 h-14 z-40 flex items-center justify-between px-4 bg-space-950/85 backdrop-blur-xl border-b border-white/5">
+        <Logo />
+        <button
+          onClick={() => setMobileOpen(true)}
+          className="size-10 grid place-items-center rounded-lg bg-white/5 border border-white/10 text-slate-300"
+          aria-label="Abrir menu"
+        >
+          <Menu className="size-5" />
+        </button>
+      </div>
+
+      {/* Mobile overlay */}
+      {mobileOpen && (
+        <button
+          aria-label="Fechar menu"
+          onClick={() => setMobileOpen(false)}
+          className="lg:hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
+        />
+      )}
+
+      <aside
+        className={cn(
+          "fixed left-0 top-0 h-screen w-64 border-r border-white/5 bg-space-950/95 lg:bg-space-950/60 backdrop-blur-xl z-50 flex flex-col transition-transform duration-200",
+          mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+        )}
+      >
+        <div className="p-6 flex items-center justify-between">
         <AlertDialog open={open} onOpenChange={setOpen}>
           <AlertDialogTrigger asChild>
             <button className="outline-none">
@@ -76,6 +108,13 @@ export function Sidebar() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+        <button
+          onClick={() => setMobileOpen(false)}
+          className="lg:hidden size-8 grid place-items-center rounded-md text-slate-400 hover:text-white"
+          aria-label="Fechar"
+        >
+          <X className="size-4" />
+        </button>
       </div>
 
       <nav className="flex-1 px-3 space-y-6 overflow-y-auto pb-4">
@@ -94,6 +133,7 @@ export function Sidebar() {
                   <Link
                     key={item.to}
                     to={item.to}
+                    onClick={handleNavClick}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all",
                       active
@@ -123,6 +163,7 @@ export function Sidebar() {
           <p className="mt-2 text-[11px] text-slate-400">0 de 1000 cartões ativos</p>
         </div>
       </div>
-    </aside>
+      </aside>
+    </>
   );
 }
