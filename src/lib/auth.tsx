@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
-import { getAuthSnapshot } from "@/lib/auth.functions";
+import { getAuthSnapshot, type AuthSnapshot } from "@/lib/auth.functions";
 
 export type Role = "SUPER_ADMIN" | "ESTABLISHMENT";
 
@@ -34,7 +34,7 @@ type AuthCtx = {
 
 const Ctx = createContext<AuthCtx | null>(null);
 
-async function hydrateUser(session: Session | null, fetchSnapshot: ReturnType<typeof useServerFn<typeof getAuthSnapshot>>): Promise<AuthUser | null> {
+async function hydrateUser(session: Session | null, fetchSnapshot: () => Promise<AuthSnapshot>): Promise<AuthUser | null> {
   if (!session?.user) return null;
   const uid = session.user.id;
 
@@ -179,6 +179,6 @@ export function useAuth() {
 }
 
 export function routeForRole(role: Role): string {
-  if (role === "SUPER_ADMIN") return "/admin";
-  return "/app";
+  if (role === "SUPER_ADMIN") return "/admin/dashboard";
+  return "/app/dashboard";
 }
