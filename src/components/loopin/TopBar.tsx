@@ -3,7 +3,7 @@ import { AddPointsModal } from "./AddPointsModal";
 
 export function TopBar({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
-    <header className="h-20 border-b border-white/5 flex items-center justify-between px-10 sticky top-0 z-30 bg-space-950/70 backdrop-blur-xl">
+    <header className="h-20 border-b border-white/5 flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-10 sticky top-0 z-30 bg-space-950/70 backdrop-blur-xl">
       <div>
         <h1 className="text-xl font-semibold text-white tracking-tight">{title}</h1>
         {subtitle && <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>}

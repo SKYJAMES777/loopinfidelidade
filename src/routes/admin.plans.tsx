@@ -9,7 +9,7 @@ export const Route = createFileRoute("/admin/plans")({
 
 function AdminPlans() {
   return (
-    <div className="p-10 space-y-6">
+    <div className="p-4 sm:p-6 lg:p-10 space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-white tracking-tight">Planos da plataforma</h1>
         <p className="text-sm text-slate-400 mt-1">Defina limites, preços e configure planos disponíveis para os lojistas.</p>

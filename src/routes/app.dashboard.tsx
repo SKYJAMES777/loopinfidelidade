@@ -16,7 +16,7 @@ function Dashboard() {
     <>
       <TopBar title={`Bem-vindo, ${tenant}`} subtitle="Comece configurando seu cartão e cadastrando clientes." />
 
-      <div className="p-10 space-y-10">
+      <div className="p-4 sm:p-6 lg:p-10 space-y-10">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
           <KpiCard label="Clientes ativos" value="0" hint="sem cadastros" icon={Users} delay={0} />
           <KpiCard label="Vendas do mês" value="R$ 0,00" hint="sem movimentação" icon={ShoppingBag} delay={0.05} />

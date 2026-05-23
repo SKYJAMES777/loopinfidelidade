@@ -19,7 +19,7 @@ function WhatsAppPage() {
   return (
     <>
       <TopBar title="WhatsApp CRM" subtitle="Cloud API + Evolution. Disparos individuais, em massa e por categoria." />
-      <div className="p-10 space-y-8">
+      <div className="p-4 sm:p-6 lg:p-10 space-y-8">
         <PageHeader
           title="Campanhas e atendimento"
           description="Envie mensagens individuais, em massa ou segmentadas por categoria, frequência e ticket médio."

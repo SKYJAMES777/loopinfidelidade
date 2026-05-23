@@ -12,7 +12,7 @@ function QrPage() {
   return (
     <>
       <TopBar title="QR Codes" subtitle="Captação de clientes e validação de consumo." />
-      <div className="p-10 space-y-10">
+      <div className="p-4 sm:p-6 lg:p-10 space-y-10">
         <PageHeader title="Gerencie seus QR Codes" description="Um QR único para captar novos clientes na sua loja e QR Codes individuais por cliente para registrar consumo e validar resgates." />
 
         <div className="grid md:grid-cols-2 gap-6">

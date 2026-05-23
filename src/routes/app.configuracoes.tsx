@@ -12,7 +12,7 @@ function ConfigPage() {
   return (
     <>
       <TopBar title="Configurações" subtitle="Dados do estabelecimento, plano e integrações." />
-      <div className="p-10 space-y-8 max-w-4xl">
+      <div className="p-4 sm:p-6 lg:p-10 space-y-8 max-w-4xl">
         <PageHeader title="Geral" description="Atualize informações do estabelecimento e preferências." />
 
         <div className="space-y-4">

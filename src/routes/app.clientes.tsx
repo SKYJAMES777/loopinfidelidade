@@ -29,7 +29,7 @@ function ClientesPage() {
   return (
     <>
       <TopBar title="Clientes" subtitle="Gerencie sua base de clientes e wallets ativas." />
-      <div className="p-10 space-y-8">
+      <div className="p-4 sm:p-6 lg:p-10 space-y-8">
         <PageHeader
           title="Base de clientes"
           description={`${list.length} de 1.000 cartões ativos no seu plano.`}

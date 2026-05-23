@@ -1,6 +1,7 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import {
   LayoutDashboard, Building2, Layers, Receipt, Settings, LogOut, ShieldCheck,
+  Menu, X,
 } from "lucide-react";
 import { Logo } from "./Logo";
 import { cn } from "@/lib/utils";
@@ -31,10 +32,40 @@ export function AdminSidebar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const closeMobile = () => setMobileOpen(false);
 
   return (
-    <aside className="fixed left-0 top-0 h-screen w-64 border-r border-white/5 bg-space-950/70 backdrop-blur-xl z-40 flex flex-col">
-      <div className="p-6 flex items-center justify-between">
+    <>
+      <div className="lg:hidden fixed top-0 left-0 right-0 h-14 z-40 flex items-center justify-between px-4 bg-space-950/85 backdrop-blur-xl border-b border-white/5">
+        <div className="flex items-center gap-2">
+          <Logo />
+          <span className="px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest rounded-full bg-accent-orange/15 text-accent-orange border border-accent-orange/30">Admin</span>
+        </div>
+        <button
+          onClick={() => setMobileOpen(true)}
+          className="size-10 grid place-items-center rounded-lg bg-white/5 border border-white/10 text-slate-300"
+          aria-label="Abrir menu"
+        >
+          <Menu className="size-5" />
+        </button>
+      </div>
+
+      {mobileOpen && (
+        <button
+          aria-label="Fechar menu"
+          onClick={closeMobile}
+          className="lg:hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
+        />
+      )}
+
+      <aside
+        className={cn(
+          "fixed left-0 top-0 h-screen w-64 border-r border-white/5 bg-space-950/95 lg:bg-space-950/70 backdrop-blur-xl z-50 flex flex-col transition-transform duration-200",
+          mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+        )}
+      >
+        <div className="p-6 flex items-center justify-between">
         <AlertDialog open={open} onOpenChange={setOpen}>
           <AlertDialogTrigger asChild>
             <button className="outline-none">
@@ -61,9 +92,18 @@ export function AdminSidebar() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-        <span className="px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest rounded-full bg-accent-orange/15 text-accent-orange border border-accent-orange/30">
-          Admin
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="hidden lg:inline px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest rounded-full bg-accent-orange/15 text-accent-orange border border-accent-orange/30">
+            Admin
+          </span>
+          <button
+            onClick={closeMobile}
+            className="lg:hidden size-8 grid place-items-center rounded-md text-slate-400 hover:text-white"
+            aria-label="Fechar"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
       </div>
 
       <nav className="flex-1 px-3 space-y-0.5 overflow-y-auto">
@@ -75,6 +115,7 @@ export function AdminSidebar() {
             <Link
               key={item.to}
               to={item.to}
+              onClick={closeMobile}
               className={cn(
                 "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all",
                 active
@@ -106,6 +147,7 @@ export function AdminSidebar() {
           <LogOut className="size-3.5" /> Sair
         </button>
       </div>
-    </aside>
+      </aside>
+    </>
   );
 }

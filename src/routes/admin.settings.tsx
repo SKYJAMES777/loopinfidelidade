@@ -14,7 +14,7 @@ function AdminSettings() {
     { i: Mail, l: "E-mails transacionais", d: "Remetente padrão, templates e SMTP." },
   ];
   return (
-    <div className="p-10 space-y-6 max-w-3xl">
+    <div className="p-4 sm:p-6 lg:p-10 space-y-6 max-w-3xl">
       <div>
         <h1 className="text-2xl font-bold text-white tracking-tight">Configurações globais</h1>
         <p className="text-sm text-slate-400 mt-1">Configurações da plataforma Loopin.</p>

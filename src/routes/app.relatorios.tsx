@@ -13,7 +13,7 @@ function RelatoriosPage() {
   return (
     <>
       <TopBar title="Relatórios" subtitle="Exporte relatórios e veja a evolução do seu programa." />
-      <div className="p-10 space-y-8">
+      <div className="p-4 sm:p-6 lg:p-10 space-y-8">
         <PageHeader
           title="Análises detalhadas"
           description="Vendas, ticket médio, retenção, categorias e cashback ao longo do tempo."
