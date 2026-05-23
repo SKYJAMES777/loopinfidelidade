@@ -10,7 +10,6 @@ import {
 
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
-import { AuthProvider } from "@/lib/auth";
 
 function NotFoundComponent() {
   return (
@@ -77,11 +76,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "Loopin — Fidelização inteligente para seu negócio" },
       { name: "description", content: "Loopin é a plataforma SaaS premium de fidelização, CRM, Wallet digital, QR Codes, cashback e WhatsApp marketing para estabelecimentos." },
       { name: "author", content: "Loopin" },
-      { property: "og:title", content: "Loopin — Fidelização inteligente" },
-      { property: "og:description", content: "Transforme clientes ocasionais em clientes recorrentes com Wallet digital, cashback e CRM." },
+      { property: "og:title", content: "Loopin — Fidelização inteligente para seu negócio" },
+      { property: "og:description", content: "Loopin é a plataforma SaaS premium de fidelização, CRM, Wallet digital, QR Codes, cashback e WhatsApp marketing para estabelecimentos." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "Loopin — Fidelização inteligente para seu negócio" },
+      { name: "twitter:description", content: "Loopin é a plataforma SaaS premium de fidelização, CRM, Wallet digital, QR Codes, cashback e WhatsApp marketing para estabelecimentos." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/2bacf8d6-fdae-4966-ad06-97e52d33db4c/id-preview-79f12895--334fc9c2-5191-4a39-aa7a-00696fbf4071.lovable.app-1779543169036.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/2bacf8d6-fdae-4966-ad06-97e52d33db4c/id-preview-79f12895--334fc9c2-5191-4a39-aa7a-00696fbf4071.lovable.app-1779543169036.png" },
     ],
     links: [
       {
@@ -116,10 +119,8 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <Outlet />
-        <Toaster position="top-right" theme="dark" />
-      </AuthProvider>
+      <Outlet />
+      <Toaster position="top-right" theme="dark" />
     </QueryClientProvider>
   );
 }
