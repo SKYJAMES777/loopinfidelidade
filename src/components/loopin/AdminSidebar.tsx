@@ -30,7 +30,8 @@ export function AdminSidebar() {
 
       <nav className="flex-1 px-3 space-y-0.5 overflow-y-auto">
         {items.map((item) => {
-          const active = item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(item.to + "/");
+          const exact = "exact" in item && item.exact;
+          const active = exact ? pathname === item.to : pathname === item.to || pathname.startsWith(item.to + "/");
           const Icon = item.icon;
           return (
             <Link
