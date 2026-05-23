@@ -1,6 +1,8 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
+import { getAuthSnapshot, type AuthSnapshot } from "@/lib/auth.functions";
 
 export type Role = "SUPER_ADMIN" | "ESTABLISHMENT";
 
@@ -16,6 +18,7 @@ export type AuthUser = {
 type AuthCtx = {
   user: AuthUser | null;
   loading: boolean;
+  initialized: boolean;
   signIn: (email: string, password: string) => Promise<{ error?: string }>;
   signUp: (params: {
     email: string;
@@ -31,54 +34,103 @@ type AuthCtx = {
 
 const Ctx = createContext<AuthCtx | null>(null);
 
-async function hydrateUser(session: Session | null): Promise<AuthUser | null> {
+async function hydrateUser(session: Session | null, fetchSnapshot: () => Promise<AuthSnapshot>): Promise<AuthUser | null> {
   if (!session?.user) return null;
   const uid = session.user.id;
 
-  const [{ data: roleRow }, { data: profile }] = await Promise.all([
-    supabase.from("user_roles").select("role").eq("user_id", uid).maybeSingle(),
-    supabase.from("profiles").select("name, tenant, enabled").eq("id", uid).maybeSingle(),
-  ]);
+  console.log("[auth] sessão carregada", { userId: uid, email: session.user.email ?? "" });
+  const snapshot = await fetchSnapshot();
 
-  if (!roleRow?.role) return null;
+  console.log("[auth] role carregada", { userId: uid, role: snapshot.role, enabled: snapshot.enabled });
 
-  return {
-    id: uid,
-    email: session.user.email ?? "",
-    name: profile?.name ?? session.user.email?.split("@")[0] ?? "",
-    role: roleRow.role as Role,
-    tenant: profile?.tenant ?? undefined,
-    enabled: profile?.enabled ?? true,
-  };
+  return snapshot;
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const fetchSnapshot = useServerFn(getAuthSnapshot);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [initialized, setInitialized] = useState(false);
+  const hydrateRunId = useRef(0);
+  const fetchSnapshotRef = useRef(fetchSnapshot);
+  const lastHydratedTokenRef = useRef<string | null>(null);
+
+  fetchSnapshotRef.current = fetchSnapshot;
+
+  const applySession = useCallback(async (session: Session | null, reason: string) => {
+    const runId = ++hydrateRunId.current;
+
+    if (!session?.user) {
+      console.log("[auth] sessão ausente", { reason });
+      lastHydratedTokenRef.current = null;
+      setUser(null);
+      setLoading(false);
+      setInitialized(true);
+      return;
+    }
+
+    if (lastHydratedTokenRef.current === session.access_token) {
+      console.log("[auth] sessão já hidratada", { reason, userId: session.user.id });
+      setLoading(false);
+      setInitialized(true);
+      return;
+    }
+
+    setLoading(true);
+    console.log("[auth] iniciando hidratação", { reason, userId: session.user.id });
+
+    try {
+      const hydratedUser = await hydrateUser(session, () => fetchSnapshotRef.current());
+      if (hydrateRunId.current !== runId) return;
+
+      if (!hydratedUser) {
+        setUser(null);
+        return;
+      }
+
+      lastHydratedTokenRef.current = session.access_token;
+      setUser(hydratedUser);
+      console.log("[auth] hidratação concluída", {
+        reason,
+        userId: hydratedUser.id,
+        role: hydratedUser.role,
+        redirectTo: routeForRole(hydratedUser.role),
+      });
+    } catch (error) {
+      if (hydrateRunId.current !== runId) return;
+
+      console.error("[auth] falha na hidratação", error);
+      setUser(null);
+    } finally {
+      if (hydrateRunId.current !== runId) return;
+      setLoading(false);
+      setInitialized(true);
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
 
-    // Single source of truth: onAuthStateChange fires INITIAL_SESSION on mount,
-    // plus SIGNED_IN / TOKEN_REFRESHED / SIGNED_OUT. No duplicate getSession() call,
-    // which was racing the listener and causing the post-login bounce.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_OUT" || !session) {
-        if (active) {
-          setUser(null);
-          setLoading(false);
-        }
+      if (!active) return;
+      console.log("[auth] evento recebido", { event, hasSession: Boolean(session) });
+      setTimeout(async () => {
+        if (!active) return;
+        await applySession(session, event);
+      }, 0);
+    });
+
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        console.error("[auth] erro ao restaurar sessão", error);
+        setUser(null);
+        setLoading(false);
+        setInitialized(true);
         return;
       }
-      if (active) setLoading(true);
-      // Defer the async hydration so the auth callback returns immediately
-      // (avoids deadlocks inside the supabase-js listener).
-      setTimeout(async () => {
-        const u = await hydrateUser(session);
-        if (!active) return;
-        setUser(u);
-        setLoading(false);
-      }, 0);
+
+      void applySession(data.session, "GET_SESSION");
     });
 
     return () => {
@@ -121,8 +173,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   };
 
+  const value = useMemo(
+    () => ({ user, loading, initialized, signIn, signUp, signOut, logout: signOut }),
+    [user, loading, initialized],
+  );
+
   return (
-    <Ctx.Provider value={{ user, loading, signIn, signUp, signOut, logout: signOut }}>
+    <Ctx.Provider value={value}>
       {children}
     </Ctx.Provider>
   );
@@ -135,6 +192,6 @@ export function useAuth() {
 }
 
 export function routeForRole(role: Role): string {
-  if (role === "SUPER_ADMIN") return "/admin";
-  return "/app";
+  if (role === "SUPER_ADMIN") return "/admin/dashboard";
+  return "/app/dashboard";
 }

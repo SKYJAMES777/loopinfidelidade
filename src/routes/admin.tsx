@@ -10,17 +10,25 @@ export const Route = createFileRoute("/admin")({
 });
 
 function AdminLayout() {
-  const { user, loading } = useAuth();
+  const { user, loading, initialized } = useAuth();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isLoginRoute = pathname === "/admin/login";
 
   useEffect(() => {
     if (isLoginRoute) return;
-    if (loading) return;
-    if (!user) { navigate({ to: "/admin/login" }); return; }
-    if (user.role !== "SUPER_ADMIN") navigate({ to: routeForRole(user.role) });
-  }, [user, loading, navigate, isLoginRoute]);
+    if (!initialized || loading) return;
+    if (!user) {
+      console.log("[auth] redirect iniciado", { origin: pathname, destination: "/admin/login", reason: "missing_user" });
+      navigate({ to: "/admin/login", replace: true });
+      return;
+    }
+    if (user.role !== "SUPER_ADMIN") {
+      const destination = routeForRole(user.role);
+      console.log("[auth] redirect iniciado", { origin: pathname, destination, reason: "wrong_role" });
+      navigate({ to: destination, replace: true });
+    }
+  }, [user, loading, initialized, navigate, isLoginRoute, pathname]);
 
   if (isLoginRoute) {
     return (
@@ -31,10 +39,10 @@ function AdminLayout() {
     );
   }
 
-  if (loading || !user || user.role !== "SUPER_ADMIN") {
+  if (!initialized || loading || !user || user.role !== "SUPER_ADMIN") {
     return (
       <div className="min-h-screen grid place-items-center bg-space-950 text-slate-300 text-sm">
-        Verificando sessão…
+        Entrando no painel…
       </div>
     );
   }

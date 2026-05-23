@@ -1,5 +1,5 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
+import { useState } from "react";
 import { motion } from "motion/react";
 import { ArrowRight, Mail, Lock, Store, User, Loader2 } from "lucide-react";
 import { z } from "zod";
@@ -24,8 +24,7 @@ const signupSchema = loginSchema.extend({
 });
 
 function AppLogin() {
-  const navigate = useNavigate();
-  const { user, loading, signIn, signUp } = useAuth();
+  const { user, loading, initialized, signIn, signUp } = useAuth();
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -33,11 +32,19 @@ function AppLogin() {
   const [tenant, setTenant] = useState("");
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (loading || !user) return;
-    if (user.role === "ESTABLISHMENT") navigate({ to: "/app" });
-    else navigate({ to: routeForRole(user.role) });
-  }, [user, loading, navigate]);
+  if (loading && !user) {
+    return (
+      <div className="min-h-screen grid place-items-center text-sm text-slate-300">
+        Entrando no painel…
+      </div>
+    );
+  }
+
+  if (initialized && user) {
+    const destination = user.role === "ESTABLISHMENT" ? "/app/dashboard" : routeForRole(user.role);
+    console.log("[auth] redirect iniciado", { origin: "/app/login", destination, role: user.role });
+    return <Navigate to={destination} replace />;
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

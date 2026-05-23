@@ -32,6 +32,7 @@ import { Route as AppPersonalizarRouteImport } from './routes/app.personalizar'
 import { Route as AppLoginRouteImport } from './routes/app.login'
 import { Route as AppInstalarRouteImport } from './routes/app.instalar'
 import { Route as AppFidelidadeRouteImport } from './routes/app.fidelidade'
+import { Route as AppDashboardRouteImport } from './routes/app.dashboard'
 import { Route as AppConfiguracoesRouteImport } from './routes/app.configuracoes'
 import { Route as AppClientesRouteImport } from './routes/app.clientes'
 import { Route as AppChatbotRouteImport } from './routes/app.chatbot'
@@ -40,6 +41,7 @@ import { Route as AppCampanhasRouteImport } from './routes/app.campanhas'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminPlansRouteImport } from './routes/admin.plans'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
+import { Route as AdminDashboardRouteImport } from './routes/admin.dashboard'
 import { Route as AdminCompaniesRouteImport } from './routes/admin.companies'
 import { Route as AdminBillingRouteImport } from './routes/admin.billing'
 
@@ -158,6 +160,11 @@ const AppFidelidadeRoute = AppFidelidadeRouteImport.update({
   path: '/fidelidade',
   getParentRoute: () => AppRoute,
 } as any)
+const AppDashboardRoute = AppDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppConfiguracoesRoute = AppConfiguracoesRouteImport.update({
   id: '/configuracoes',
   path: '/configuracoes',
@@ -198,6 +205,11 @@ const AdminLoginRoute = AdminLoginRouteImport.update({
   path: '/login',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminDashboardRoute = AdminDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminCompaniesRoute = AdminCompaniesRouteImport.update({
   id: '/companies',
   path: '/companies',
@@ -218,6 +230,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/admin/billing': typeof AdminBillingRoute
   '/admin/companies': typeof AdminCompaniesRoute
+  '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/plans': typeof AdminPlansRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -226,6 +239,7 @@ export interface FileRoutesByFullPath {
   '/app/chatbot': typeof AppChatbotRoute
   '/app/clientes': typeof AppClientesRoute
   '/app/configuracoes': typeof AppConfiguracoesRoute
+  '/app/dashboard': typeof AppDashboardRoute
   '/app/fidelidade': typeof AppFidelidadeRoute
   '/app/instalar': typeof AppInstalarRoute
   '/app/login': typeof AppLoginRoute
@@ -250,6 +264,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/admin/billing': typeof AdminBillingRoute
   '/admin/companies': typeof AdminCompaniesRoute
+  '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/plans': typeof AdminPlansRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -258,6 +273,7 @@ export interface FileRoutesByTo {
   '/app/chatbot': typeof AppChatbotRoute
   '/app/clientes': typeof AppClientesRoute
   '/app/configuracoes': typeof AppConfiguracoesRoute
+  '/app/dashboard': typeof AppDashboardRoute
   '/app/fidelidade': typeof AppFidelidadeRoute
   '/app/instalar': typeof AppInstalarRoute
   '/app/login': typeof AppLoginRoute
@@ -286,6 +302,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/admin/billing': typeof AdminBillingRoute
   '/admin/companies': typeof AdminCompaniesRoute
+  '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/plans': typeof AdminPlansRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -294,6 +311,7 @@ export interface FileRoutesById {
   '/app/chatbot': typeof AppChatbotRoute
   '/app/clientes': typeof AppClientesRoute
   '/app/configuracoes': typeof AppConfiguracoesRoute
+  '/app/dashboard': typeof AppDashboardRoute
   '/app/fidelidade': typeof AppFidelidadeRoute
   '/app/instalar': typeof AppInstalarRoute
   '/app/login': typeof AppLoginRoute
@@ -323,6 +341,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/admin/billing'
     | '/admin/companies'
+    | '/admin/dashboard'
     | '/admin/login'
     | '/admin/plans'
     | '/admin/settings'
@@ -331,6 +350,7 @@ export interface FileRouteTypes {
     | '/app/chatbot'
     | '/app/clientes'
     | '/app/configuracoes'
+    | '/app/dashboard'
     | '/app/fidelidade'
     | '/app/instalar'
     | '/app/login'
@@ -355,6 +375,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/admin/billing'
     | '/admin/companies'
+    | '/admin/dashboard'
     | '/admin/login'
     | '/admin/plans'
     | '/admin/settings'
@@ -363,6 +384,7 @@ export interface FileRouteTypes {
     | '/app/chatbot'
     | '/app/clientes'
     | '/app/configuracoes'
+    | '/app/dashboard'
     | '/app/fidelidade'
     | '/app/instalar'
     | '/app/login'
@@ -390,6 +412,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/admin/billing'
     | '/admin/companies'
+    | '/admin/dashboard'
     | '/admin/login'
     | '/admin/plans'
     | '/admin/settings'
@@ -398,6 +421,7 @@ export interface FileRouteTypes {
     | '/app/chatbot'
     | '/app/clientes'
     | '/app/configuracoes'
+    | '/app/dashboard'
     | '/app/fidelidade'
     | '/app/instalar'
     | '/app/login'
@@ -590,6 +614,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFidelidadeRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/dashboard': {
+      id: '/app/dashboard'
+      path: '/dashboard'
+      fullPath: '/app/dashboard'
+      preLoaderRoute: typeof AppDashboardRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/configuracoes': {
       id: '/app/configuracoes'
       path: '/configuracoes'
@@ -646,6 +677,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminLoginRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/dashboard': {
+      id: '/admin/dashboard'
+      path: '/dashboard'
+      fullPath: '/admin/dashboard'
+      preLoaderRoute: typeof AdminDashboardRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/companies': {
       id: '/admin/companies'
       path: '/companies'
@@ -666,6 +704,7 @@ declare module '@tanstack/react-router' {
 interface AdminRouteChildren {
   AdminBillingRoute: typeof AdminBillingRoute
   AdminCompaniesRoute: typeof AdminCompaniesRoute
+  AdminDashboardRoute: typeof AdminDashboardRoute
   AdminLoginRoute: typeof AdminLoginRoute
   AdminPlansRoute: typeof AdminPlansRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
@@ -675,6 +714,7 @@ interface AdminRouteChildren {
 const AdminRouteChildren: AdminRouteChildren = {
   AdminBillingRoute: AdminBillingRoute,
   AdminCompaniesRoute: AdminCompaniesRoute,
+  AdminDashboardRoute: AdminDashboardRoute,
   AdminLoginRoute: AdminLoginRoute,
   AdminPlansRoute: AdminPlansRoute,
   AdminSettingsRoute: AdminSettingsRoute,
@@ -689,6 +729,7 @@ interface AppRouteChildren {
   AppChatbotRoute: typeof AppChatbotRoute
   AppClientesRoute: typeof AppClientesRoute
   AppConfiguracoesRoute: typeof AppConfiguracoesRoute
+  AppDashboardRoute: typeof AppDashboardRoute
   AppFidelidadeRoute: typeof AppFidelidadeRoute
   AppInstalarRoute: typeof AppInstalarRoute
   AppLoginRoute: typeof AppLoginRoute
@@ -708,6 +749,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppChatbotRoute: AppChatbotRoute,
   AppClientesRoute: AppClientesRoute,
   AppConfiguracoesRoute: AppConfiguracoesRoute,
+  AppDashboardRoute: AppDashboardRoute,
   AppFidelidadeRoute: AppFidelidadeRoute,
   AppInstalarRoute: AppInstalarRoute,
   AppLoginRoute: AppLoginRoute,
