@@ -9,38 +9,236 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as AppRouteImport } from './routes/app'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppIndexRouteImport } from './routes/app.index'
+import { Route as AppWhatsappRouteImport } from './routes/app.whatsapp'
+import { Route as AppWalletRouteImport } from './routes/app.wallet'
+import { Route as AppRelatoriosRouteImport } from './routes/app.relatorios'
+import { Route as AppQrCodesRouteImport } from './routes/app.qr-codes'
+import { Route as AppPushRouteImport } from './routes/app.push'
+import { Route as AppPremiosRouteImport } from './routes/app.premios'
+import { Route as AppFidelidadeRouteImport } from './routes/app.fidelidade'
+import { Route as AppConfiguracoesRouteImport } from './routes/app.configuracoes'
+import { Route as AppClientesRouteImport } from './routes/app.clientes'
+import { Route as AppChatbotRouteImport } from './routes/app.chatbot'
+import { Route as AppCategoriasRouteImport } from './routes/app.categorias'
+import { Route as AppCampanhasRouteImport } from './routes/app.campanhas'
 
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppRoute = AppRouteImport.update({
+  id: '/app',
+  path: '/app',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppIndexRoute = AppIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppWhatsappRoute = AppWhatsappRouteImport.update({
+  id: '/whatsapp',
+  path: '/whatsapp',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppWalletRoute = AppWalletRouteImport.update({
+  id: '/wallet',
+  path: '/wallet',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRelatoriosRoute = AppRelatoriosRouteImport.update({
+  id: '/relatorios',
+  path: '/relatorios',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppQrCodesRoute = AppQrCodesRouteImport.update({
+  id: '/qr-codes',
+  path: '/qr-codes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPushRoute = AppPushRouteImport.update({
+  id: '/push',
+  path: '/push',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPremiosRoute = AppPremiosRouteImport.update({
+  id: '/premios',
+  path: '/premios',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFidelidadeRoute = AppFidelidadeRouteImport.update({
+  id: '/fidelidade',
+  path: '/fidelidade',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppConfiguracoesRoute = AppConfiguracoesRouteImport.update({
+  id: '/configuracoes',
+  path: '/configuracoes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppClientesRoute = AppClientesRouteImport.update({
+  id: '/clientes',
+  path: '/clientes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppChatbotRoute = AppChatbotRouteImport.update({
+  id: '/chatbot',
+  path: '/chatbot',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCategoriasRoute = AppCategoriasRouteImport.update({
+  id: '/categorias',
+  path: '/categorias',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCampanhasRoute = AppCampanhasRouteImport.update({
+  id: '/campanhas',
+  path: '/campanhas',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/app': typeof AppRouteWithChildren
+  '/login': typeof LoginRoute
+  '/app/campanhas': typeof AppCampanhasRoute
+  '/app/categorias': typeof AppCategoriasRoute
+  '/app/chatbot': typeof AppChatbotRoute
+  '/app/clientes': typeof AppClientesRoute
+  '/app/configuracoes': typeof AppConfiguracoesRoute
+  '/app/fidelidade': typeof AppFidelidadeRoute
+  '/app/premios': typeof AppPremiosRoute
+  '/app/push': typeof AppPushRoute
+  '/app/qr-codes': typeof AppQrCodesRoute
+  '/app/relatorios': typeof AppRelatoriosRoute
+  '/app/wallet': typeof AppWalletRoute
+  '/app/whatsapp': typeof AppWhatsappRoute
+  '/app/': typeof AppIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/login': typeof LoginRoute
+  '/app/campanhas': typeof AppCampanhasRoute
+  '/app/categorias': typeof AppCategoriasRoute
+  '/app/chatbot': typeof AppChatbotRoute
+  '/app/clientes': typeof AppClientesRoute
+  '/app/configuracoes': typeof AppConfiguracoesRoute
+  '/app/fidelidade': typeof AppFidelidadeRoute
+  '/app/premios': typeof AppPremiosRoute
+  '/app/push': typeof AppPushRoute
+  '/app/qr-codes': typeof AppQrCodesRoute
+  '/app/relatorios': typeof AppRelatoriosRoute
+  '/app/wallet': typeof AppWalletRoute
+  '/app/whatsapp': typeof AppWhatsappRoute
+  '/app': typeof AppIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/app': typeof AppRouteWithChildren
+  '/login': typeof LoginRoute
+  '/app/campanhas': typeof AppCampanhasRoute
+  '/app/categorias': typeof AppCategoriasRoute
+  '/app/chatbot': typeof AppChatbotRoute
+  '/app/clientes': typeof AppClientesRoute
+  '/app/configuracoes': typeof AppConfiguracoesRoute
+  '/app/fidelidade': typeof AppFidelidadeRoute
+  '/app/premios': typeof AppPremiosRoute
+  '/app/push': typeof AppPushRoute
+  '/app/qr-codes': typeof AppQrCodesRoute
+  '/app/relatorios': typeof AppRelatoriosRoute
+  '/app/wallet': typeof AppWalletRoute
+  '/app/whatsapp': typeof AppWhatsappRoute
+  '/app/': typeof AppIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/app'
+    | '/login'
+    | '/app/campanhas'
+    | '/app/categorias'
+    | '/app/chatbot'
+    | '/app/clientes'
+    | '/app/configuracoes'
+    | '/app/fidelidade'
+    | '/app/premios'
+    | '/app/push'
+    | '/app/qr-codes'
+    | '/app/relatorios'
+    | '/app/wallet'
+    | '/app/whatsapp'
+    | '/app/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/login'
+    | '/app/campanhas'
+    | '/app/categorias'
+    | '/app/chatbot'
+    | '/app/clientes'
+    | '/app/configuracoes'
+    | '/app/fidelidade'
+    | '/app/premios'
+    | '/app/push'
+    | '/app/qr-codes'
+    | '/app/relatorios'
+    | '/app/wallet'
+    | '/app/whatsapp'
+    | '/app'
+  id:
+    | '__root__'
+    | '/'
+    | '/app'
+    | '/login'
+    | '/app/campanhas'
+    | '/app/categorias'
+    | '/app/chatbot'
+    | '/app/clientes'
+    | '/app/configuracoes'
+    | '/app/fidelidade'
+    | '/app/premios'
+    | '/app/push'
+    | '/app/qr-codes'
+    | '/app/relatorios'
+    | '/app/wallet'
+    | '/app/whatsapp'
+    | '/app/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AppRoute: typeof AppRouteWithChildren
+  LoginRoute: typeof LoginRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app': {
+      id: '/app'
+      path: '/app'
+      fullPath: '/app'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -48,22 +246,139 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/': {
+      id: '/app/'
+      path: '/'
+      fullPath: '/app/'
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/whatsapp': {
+      id: '/app/whatsapp'
+      path: '/whatsapp'
+      fullPath: '/app/whatsapp'
+      preLoaderRoute: typeof AppWhatsappRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/wallet': {
+      id: '/app/wallet'
+      path: '/wallet'
+      fullPath: '/app/wallet'
+      preLoaderRoute: typeof AppWalletRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/relatorios': {
+      id: '/app/relatorios'
+      path: '/relatorios'
+      fullPath: '/app/relatorios'
+      preLoaderRoute: typeof AppRelatoriosRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/qr-codes': {
+      id: '/app/qr-codes'
+      path: '/qr-codes'
+      fullPath: '/app/qr-codes'
+      preLoaderRoute: typeof AppQrCodesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/push': {
+      id: '/app/push'
+      path: '/push'
+      fullPath: '/app/push'
+      preLoaderRoute: typeof AppPushRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/premios': {
+      id: '/app/premios'
+      path: '/premios'
+      fullPath: '/app/premios'
+      preLoaderRoute: typeof AppPremiosRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/fidelidade': {
+      id: '/app/fidelidade'
+      path: '/fidelidade'
+      fullPath: '/app/fidelidade'
+      preLoaderRoute: typeof AppFidelidadeRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/configuracoes': {
+      id: '/app/configuracoes'
+      path: '/configuracoes'
+      fullPath: '/app/configuracoes'
+      preLoaderRoute: typeof AppConfiguracoesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/clientes': {
+      id: '/app/clientes'
+      path: '/clientes'
+      fullPath: '/app/clientes'
+      preLoaderRoute: typeof AppClientesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/chatbot': {
+      id: '/app/chatbot'
+      path: '/chatbot'
+      fullPath: '/app/chatbot'
+      preLoaderRoute: typeof AppChatbotRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/categorias': {
+      id: '/app/categorias'
+      path: '/categorias'
+      fullPath: '/app/categorias'
+      preLoaderRoute: typeof AppCategoriasRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/campanhas': {
+      id: '/app/campanhas'
+      path: '/campanhas'
+      fullPath: '/app/campanhas'
+      preLoaderRoute: typeof AppCampanhasRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
+interface AppRouteChildren {
+  AppCampanhasRoute: typeof AppCampanhasRoute
+  AppCategoriasRoute: typeof AppCategoriasRoute
+  AppChatbotRoute: typeof AppChatbotRoute
+  AppClientesRoute: typeof AppClientesRoute
+  AppConfiguracoesRoute: typeof AppConfiguracoesRoute
+  AppFidelidadeRoute: typeof AppFidelidadeRoute
+  AppPremiosRoute: typeof AppPremiosRoute
+  AppPushRoute: typeof AppPushRoute
+  AppQrCodesRoute: typeof AppQrCodesRoute
+  AppRelatoriosRoute: typeof AppRelatoriosRoute
+  AppWalletRoute: typeof AppWalletRoute
+  AppWhatsappRoute: typeof AppWhatsappRoute
+  AppIndexRoute: typeof AppIndexRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppCampanhasRoute: AppCampanhasRoute,
+  AppCategoriasRoute: AppCategoriasRoute,
+  AppChatbotRoute: AppChatbotRoute,
+  AppClientesRoute: AppClientesRoute,
+  AppConfiguracoesRoute: AppConfiguracoesRoute,
+  AppFidelidadeRoute: AppFidelidadeRoute,
+  AppPremiosRoute: AppPremiosRoute,
+  AppPushRoute: AppPushRoute,
+  AppQrCodesRoute: AppQrCodesRoute,
+  AppRelatoriosRoute: AppRelatoriosRoute,
+  AppWalletRoute: AppWalletRoute,
+  AppWhatsappRoute: AppWhatsappRoute,
+  AppIndexRoute: AppIndexRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AppRoute: AppRouteWithChildren,
+  LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

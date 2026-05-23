@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-router";
 
 import appCss from "../styles.css?url";
+import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
   return (
@@ -72,11 +73,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "Loopin — Fidelização inteligente para seu negócio" },
+      { name: "description", content: "Loopin é a plataforma SaaS premium de fidelização, CRM, Wallet digital, QR Codes, cashback e WhatsApp marketing para estabelecimentos." },
+      { name: "author", content: "Loopin" },
+      { property: "og:title", content: "Loopin — Fidelização inteligente" },
+      { property: "og:description", content: "Transforme clientes ocasionais em clientes recorrentes com Wallet digital, cashback e CRM." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
@@ -114,6 +115,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <Outlet />
+      <Toaster position="top-right" theme="dark" />
     </QueryClientProvider>
   );
 }
