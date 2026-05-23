@@ -13,6 +13,11 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppIndexRouteImport } from './routes/app.index'
+import { Route as AppWalletRouteImport } from './routes/app.wallet'
+import { Route as AppQrCodesRouteImport } from './routes/app.qr-codes'
+import { Route as AppPushRouteImport } from './routes/app.push'
+import { Route as AppClientesRouteImport } from './routes/app.clientes'
+import { Route as AppCampanhasRouteImport } from './routes/app.campanhas'
 
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
@@ -34,16 +39,51 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppWalletRoute = AppWalletRouteImport.update({
+  id: '/wallet',
+  path: '/wallet',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppQrCodesRoute = AppQrCodesRouteImport.update({
+  id: '/qr-codes',
+  path: '/qr-codes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPushRoute = AppPushRouteImport.update({
+  id: '/push',
+  path: '/push',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppClientesRoute = AppClientesRouteImport.update({
+  id: '/clientes',
+  path: '/clientes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCampanhasRoute = AppCampanhasRouteImport.update({
+  id: '/campanhas',
+  path: '/campanhas',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
+  '/app/campanhas': typeof AppCampanhasRoute
+  '/app/clientes': typeof AppClientesRoute
+  '/app/push': typeof AppPushRoute
+  '/app/qr-codes': typeof AppQrCodesRoute
+  '/app/wallet': typeof AppWalletRoute
   '/app/': typeof AppIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/app/campanhas': typeof AppCampanhasRoute
+  '/app/clientes': typeof AppClientesRoute
+  '/app/push': typeof AppPushRoute
+  '/app/qr-codes': typeof AppQrCodesRoute
+  '/app/wallet': typeof AppWalletRoute
   '/app': typeof AppIndexRoute
 }
 export interface FileRoutesById {
@@ -51,14 +91,46 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
+  '/app/campanhas': typeof AppCampanhasRoute
+  '/app/clientes': typeof AppClientesRoute
+  '/app/push': typeof AppPushRoute
+  '/app/qr-codes': typeof AppQrCodesRoute
+  '/app/wallet': typeof AppWalletRoute
   '/app/': typeof AppIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/app' | '/login' | '/app/'
+  fullPaths:
+    | '/'
+    | '/app'
+    | '/login'
+    | '/app/campanhas'
+    | '/app/clientes'
+    | '/app/push'
+    | '/app/qr-codes'
+    | '/app/wallet'
+    | '/app/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/app'
-  id: '__root__' | '/' | '/app' | '/login' | '/app/'
+  to:
+    | '/'
+    | '/login'
+    | '/app/campanhas'
+    | '/app/clientes'
+    | '/app/push'
+    | '/app/qr-codes'
+    | '/app/wallet'
+    | '/app'
+  id:
+    | '__root__'
+    | '/'
+    | '/app'
+    | '/login'
+    | '/app/campanhas'
+    | '/app/clientes'
+    | '/app/push'
+    | '/app/qr-codes'
+    | '/app/wallet'
+    | '/app/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -97,14 +169,59 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/wallet': {
+      id: '/app/wallet'
+      path: '/wallet'
+      fullPath: '/app/wallet'
+      preLoaderRoute: typeof AppWalletRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/qr-codes': {
+      id: '/app/qr-codes'
+      path: '/qr-codes'
+      fullPath: '/app/qr-codes'
+      preLoaderRoute: typeof AppQrCodesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/push': {
+      id: '/app/push'
+      path: '/push'
+      fullPath: '/app/push'
+      preLoaderRoute: typeof AppPushRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/clientes': {
+      id: '/app/clientes'
+      path: '/clientes'
+      fullPath: '/app/clientes'
+      preLoaderRoute: typeof AppClientesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/campanhas': {
+      id: '/app/campanhas'
+      path: '/campanhas'
+      fullPath: '/app/campanhas'
+      preLoaderRoute: typeof AppCampanhasRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
+  AppCampanhasRoute: typeof AppCampanhasRoute
+  AppClientesRoute: typeof AppClientesRoute
+  AppPushRoute: typeof AppPushRoute
+  AppQrCodesRoute: typeof AppQrCodesRoute
+  AppWalletRoute: typeof AppWalletRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppCampanhasRoute: AppCampanhasRoute,
+  AppClientesRoute: AppClientesRoute,
+  AppPushRoute: AppPushRoute,
+  AppQrCodesRoute: AppQrCodesRoute,
+  AppWalletRoute: AppWalletRoute,
   AppIndexRoute: AppIndexRoute,
 }
 
