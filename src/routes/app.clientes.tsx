@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Search, Trash2, MoreHorizontal, Filter, UserPlus } from "lucide-react";
 import { TopBar } from "@/components/loopin/TopBar";
 import { PageHeader } from "@/components/loopin/PageHeader";
+import { EmptyState } from "@/components/loopin/EmptyState";
 import { customers } from "@/lib/mock-data";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -31,7 +32,7 @@ function ClientesPage() {
       <div className="p-10 space-y-8">
         <PageHeader
           title="Base de clientes"
-          description="742 de 1.000 cartões ativos no Plano Pro. Você ainda tem 258 espaços disponíveis."
+          description={`${list.length} de 1.000 cartões ativos no seu plano.`}
           action={
             <button className="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-space-950 text-sm font-semibold rounded-full hover:bg-slate-200 transition">
               <UserPlus className="size-4" /> Novo cliente
@@ -42,10 +43,10 @@ function ClientesPage() {
         <div className="rounded-3xl bg-white/[0.03] border border-white/5 p-5">
           <div className="flex items-center justify-between mb-2">
             <div className="text-xs text-slate-400">Utilização do plano</div>
-            <div className="text-xs text-white font-semibold">742 / 1.000</div>
+            <div className="text-xs text-white font-semibold">{list.length} / 1.000</div>
           </div>
           <div className="h-2 bg-space-950 rounded-full overflow-hidden">
-            <div className="h-full bg-gradient-to-r from-accent-blue via-accent-orange to-accent-neon" style={{ width: "74.2%" }} />
+            <div className="h-full bg-gradient-to-r from-accent-blue via-accent-orange to-accent-neon transition-all" style={{ width: `${Math.min(100, (list.length / 1000) * 100)}%` }} />
           </div>
         </div>
 
@@ -59,6 +60,13 @@ function ClientesPage() {
           </button>
         </div>
 
+        {filtered.length === 0 ? (
+          <EmptyState
+            icon={UserPlus}
+            title="Nenhum cliente cadastrado"
+            description="Cadastre seu primeiro cliente para começar a emitir cartões e ativar campanhas."
+          />
+        ) : (
         <div className="rounded-[28px] bg-white/[0.03] border border-white/5 overflow-hidden">
           <table className="w-full text-sm">
             <thead>
@@ -127,6 +135,7 @@ function ClientesPage() {
             </tbody>
           </table>
         </div>
+        )}
       </div>
     </>
   );

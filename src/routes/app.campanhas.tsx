@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { TopBar } from "@/components/loopin/TopBar";
 import { PageHeader } from "@/components/loopin/PageHeader";
+import { EmptyState } from "@/components/loopin/EmptyState";
 import { campaigns } from "@/lib/mock-data";
 import { Plus, Megaphone, Users, TrendingUp, Calendar } from "lucide-react";
 
@@ -26,10 +27,10 @@ function CampanhasPage() {
 
         <div className="grid md:grid-cols-4 gap-4">
           {[
-            { i: Megaphone, l: "Campanhas ativas", v: "12" },
-            { i: Users, l: "Alcance total", v: "8.420" },
-            { i: TrendingUp, l: "Conversão média", v: "11.4%" },
-            { i: Calendar, l: "Agendadas", v: "4" },
+            { i: Megaphone, l: "Campanhas ativas", v: "0" },
+            { i: Users, l: "Alcance total", v: "0" },
+            { i: TrendingUp, l: "Conversão média", v: "0%" },
+            { i: Calendar, l: "Agendadas", v: "0" },
           ].map((s) => {
             const Icon = s.i;
             return (
@@ -48,6 +49,13 @@ function CampanhasPage() {
           })}
         </div>
 
+        {campaigns.length === 0 ? (
+          <EmptyState
+            icon={Megaphone}
+            title="Nenhuma campanha criada"
+            description="Crie sua primeira campanha para reengajar clientes via Push, WhatsApp ou Wallet."
+          />
+        ) : (
         <div className="grid md:grid-cols-2 gap-5">
           {campaigns.map((k) => (
             <div key={k.id} className="p-6 rounded-3xl bg-white/[0.03] border border-white/5 hover:border-white/10 transition">
@@ -77,6 +85,7 @@ function CampanhasPage() {
             </div>
           ))}
         </div>
+        )}
       </div>
     </>
   );
