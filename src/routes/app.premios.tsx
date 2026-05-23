@@ -14,7 +14,7 @@ function PremiosPage() {
   return (
     <>
       <TopBar title="Prêmios" subtitle="Catálogo de recompensas que seus clientes podem resgatar." />
-      <div className="p-10 space-y-8">
+      <div className="p-4 sm:p-6 lg:p-10 space-y-8">
         <PageHeader
           title="Catálogo de prêmios"
           description="Defina prêmios resgatáveis por pontos. Clientes resgatam direto pela Wallet."

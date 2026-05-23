@@ -23,7 +23,7 @@ function AdminDashboard() {
   const hasCompanies = companies.length > 0;
 
   return (
-    <div className="p-10 space-y-8">
+    <div className="p-4 sm:p-6 lg:p-10 space-y-8">
       <div>
         <p className="text-xs uppercase tracking-[0.2em] text-accent-orange font-semibold mb-2">Super Admin</p>
         <h1 className="text-3xl font-bold text-white tracking-tight">Visão global da plataforma</h1>

@@ -14,7 +14,7 @@ function CategoriasPage() {
   return (
     <>
       <TopBar title="Categorias" subtitle="Personalize as categorias de consumo do seu estabelecimento." />
-      <div className="p-10 space-y-8">
+      <div className="p-4 sm:p-6 lg:p-10 space-y-8">
         <PageHeader
           title="Categorias de consumo"
           description="Clientes escolhem categorias favoritas durante o cadastro. Use-as para segmentar campanhas."

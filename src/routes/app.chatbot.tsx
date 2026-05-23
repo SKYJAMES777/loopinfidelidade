@@ -20,7 +20,7 @@ function ChatbotPage() {
   return (
     <>
       <TopBar title="Chatbot WhatsApp" subtitle="Automação simples sem IA — menus, respostas e direcionamentos." />
-      <div className="p-10 space-y-8">
+      <div className="p-4 sm:p-6 lg:p-10 space-y-8">
         <PageHeader
           title="Fluxo automático"
           description="Configure mensagens de boas-vindas, ausência e o menu de atendimento por opções."

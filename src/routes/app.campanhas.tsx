@@ -14,7 +14,7 @@ function CampanhasPage() {
   return (
     <>
       <TopBar title="Campanhas" subtitle="Crie campanhas segmentadas por categoria, frequência e proximidade." />
-      <div className="p-10 space-y-8">
+      <div className="p-4 sm:p-6 lg:p-10 space-y-8">
         <PageHeader
           title="Campanhas inteligentes"
           description="Segmentação por categoria favorita, ticket médio, tempo sem comprar e geolocalização."

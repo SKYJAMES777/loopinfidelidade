@@ -19,7 +19,7 @@ function FidelidadePage() {
   return (
     <>
       <TopBar title="Fidelidade" subtitle="Regras de pontuação, cashback e níveis VIP." />
-      <div className="p-10 space-y-8">
+      <div className="p-4 sm:p-6 lg:p-10 space-y-8">
         <PageHeader title="Programa de fidelidade" description="Configure quantos pontos cada real gasto gera, taxas de cashback e níveis dos seus clientes." />
 
         <div className="grid md:grid-cols-3 gap-5">
