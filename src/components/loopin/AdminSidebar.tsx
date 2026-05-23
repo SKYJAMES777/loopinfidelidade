@@ -19,7 +19,7 @@ import {
 import { useState } from "react";
 
 const items = [
-  { to: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
+  { to: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { to: "/admin/companies", label: "Estabelecimentos", icon: Building2 },
   { to: "/admin/plans", label: "Planos", icon: Layers },
   { to: "/admin/billing", label: "Cobranças", icon: Receipt },
@@ -54,7 +54,7 @@ export function AdminSidebar() {
               </AlertDialogCancel>
               <AlertDialogAction
                 className="bg-accent-orange text-white hover:bg-accent-orange/90"
-                onClick={() => navigate({ to: "/admin" })}
+                onClick={() => navigate({ to: "/admin/dashboard" })}
               >
                 Ir para início
               </AlertDialogAction>
