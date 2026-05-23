@@ -51,7 +51,7 @@ function LoginPage() {
             {mode === "login" ? "Bem-vindo de volta" : "Crie sua conta"}
           </h1>
           <p className="text-sm text-slate-400 mt-2">
-            {mode === "login" ? "Entre no painel do seu estabelecimento." : "Comece grátis em menos de 5 minutos."}
+            {mode === "login" ? "Entre no painel do seu estabelecimento." : "Solicite acesso à plataforma Loopin."}
           </p>
 
           <button
@@ -93,7 +93,7 @@ function LoginPage() {
               type="submit"
               className="w-full mt-2 flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-white text-space-950 text-sm font-semibold hover:bg-slate-200 transition active:scale-[0.99] shadow-glow-blue"
             >
-              {mode === "login" ? "Entrar no painel" : "Criar conta"} <ArrowRight className="size-4" />
+              {mode === "login" ? "Entrar no painel" : "Solicitar demonstração"} <ArrowRight className="size-4" />
             </button>
           </form>
 
@@ -123,9 +123,9 @@ function LoginPage() {
           </div>
 
           <p className="mt-6 text-sm text-slate-400 text-center">
-            {mode === "login" ? "Novo no Loopin? " : "Já tem conta? "}
+            {mode === "login" ? "Ainda não é cliente Loopin? " : "Já tem conta? "}
             <button onClick={() => setMode(mode === "login" ? "signup" : "login")} className="text-accent-blue hover:underline font-medium">
-              {mode === "login" ? "Criar conta grátis" : "Entrar"}
+              {mode === "login" ? "Falar com especialista" : "Entrar"}
             </button>
           </p>
         </motion.div>
