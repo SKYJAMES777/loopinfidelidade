@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
 
@@ -16,6 +16,7 @@ export type AuthUser = {
 type AuthCtx = {
   user: AuthUser | null;
   loading: boolean;
+  initialized: boolean;
   signIn: (email: string, password: string) => Promise<{ error?: string }>;
   signUp: (params: {
     email: string;
@@ -35,12 +36,29 @@ async function hydrateUser(session: Session | null): Promise<AuthUser | null> {
   if (!session?.user) return null;
   const uid = session.user.id;
 
-  const [{ data: roleRow }, { data: profile }] = await Promise.all([
+  console.log("[auth] sessão carregada", { userId: uid, email: session.user.email ?? "" });
+
+  const [{ data: roleRow, error: roleError }, { data: profile, error: profileError }] = await Promise.all([
     supabase.from("user_roles").select("role").eq("user_id", uid).maybeSingle(),
     supabase.from("profiles").select("name, tenant, enabled").eq("id", uid).maybeSingle(),
   ]);
 
-  if (!roleRow?.role) return null;
+  if (roleError) {
+    console.error("[auth] erro ao carregar role", roleError);
+    throw new Error(roleError.message);
+  }
+
+  if (profileError) {
+    console.error("[auth] erro ao carregar perfil", profileError);
+    throw new Error(profileError.message);
+  }
+
+  if (!roleRow?.role) {
+    console.error("[auth] role indefinida para o usuário", { userId: uid });
+    throw new Error("Role não encontrada para o usuário autenticado.");
+  }
+
+  console.log("[auth] role carregada", { userId: uid, role: roleRow.role, enabled: profile?.enabled ?? true });
 
   return {
     id: uid,
@@ -55,30 +73,69 @@ async function hydrateUser(session: Session | null): Promise<AuthUser | null> {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [initialized, setInitialized] = useState(false);
+  const hydrateRunId = useRef(0);
+
+  const applySession = useCallback(async (session: Session | null, reason: string) => {
+    const runId = ++hydrateRunId.current;
+
+    if (!session?.user) {
+      console.log("[auth] sessão ausente", { reason });
+      setUser(null);
+      setLoading(false);
+      setInitialized(true);
+      return;
+    }
+
+    setLoading(true);
+    console.log("[auth] iniciando hidratação", { reason, userId: session.user.id });
+
+    try {
+      const hydratedUser = await hydrateUser(session);
+      if (hydrateRunId.current !== runId) return;
+
+      setUser(hydratedUser);
+      console.log("[auth] hidratação concluída", {
+        reason,
+        userId: hydratedUser.id,
+        role: hydratedUser.role,
+        redirectTo: routeForRole(hydratedUser.role),
+      });
+    } catch (error) {
+      if (hydrateRunId.current !== runId) return;
+
+      console.error("[auth] falha na hidratação", error);
+      setUser(null);
+    } finally {
+      if (hydrateRunId.current !== runId) return;
+      setLoading(false);
+      setInitialized(true);
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
 
-    // Single source of truth: onAuthStateChange fires INITIAL_SESSION on mount,
-    // plus SIGNED_IN / TOKEN_REFRESHED / SIGNED_OUT. No duplicate getSession() call,
-    // which was racing the listener and causing the post-login bounce.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_OUT" || !session) {
-        if (active) {
-          setUser(null);
-          setLoading(false);
-        }
+      if (!active) return;
+      console.log("[auth] evento recebido", { event, hasSession: Boolean(session) });
+      setTimeout(async () => {
+        if (!active) return;
+        await applySession(session, event);
+      }, 0);
+    });
+
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        console.error("[auth] erro ao restaurar sessão", error);
+        setUser(null);
+        setLoading(false);
+        setInitialized(true);
         return;
       }
-      if (active) setLoading(true);
-      // Defer the async hydration so the auth callback returns immediately
-      // (avoids deadlocks inside the supabase-js listener).
-      setTimeout(async () => {
-        const u = await hydrateUser(session);
-        if (!active) return;
-        setUser(u);
-        setLoading(false);
-      }, 0);
+
+      void applySession(data.session, "GET_SESSION");
     });
 
     return () => {
@@ -121,8 +178,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   };
 
+  const value = useMemo(
+    () => ({ user, loading, initialized, signIn, signUp, signOut, logout: signOut }),
+    [user, loading, initialized],
+  );
+
   return (
-    <Ctx.Provider value={{ user, loading, signIn, signUp, signOut, logout: signOut }}>
+    <Ctx.Provider value={value}>
       {children}
     </Ctx.Provider>
   );
