@@ -339,5 +339,3 @@ function PreviewCard({
     </div>
   );
 }
-
-export default PersonalizarPage;
