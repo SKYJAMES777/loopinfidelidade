@@ -17,7 +17,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { useState } from "react";
+import { memo, useState } from "react";
 
 const nav = [
   { group: "Visão geral", items: [
@@ -43,7 +43,7 @@ const nav = [
   ]},
 ] as const;
 
-export function Sidebar() {
+function SidebarImpl() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -167,3 +167,5 @@ export function Sidebar() {
     </>
   );
 }
+
+export const Sidebar = memo(SidebarImpl);

@@ -17,7 +17,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { useState } from "react";
+import { memo, useState } from "react";
 
 const items = [
   { to: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard, exact: true },
@@ -27,7 +27,7 @@ const items = [
   { to: "/admin/settings", label: "Configurações", icon: Settings },
 ] as const;
 
-export function AdminSidebar() {
+function AdminSidebarImpl() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -151,3 +151,5 @@ export function AdminSidebar() {
     </>
   );
 }
+
+export const AdminSidebar = memo(AdminSidebarImpl);
