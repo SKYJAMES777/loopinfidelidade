@@ -1,8 +1,9 @@
+import { memo } from "react";
 import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import type { LucideIcon } from "lucide-react";
 
-export function KpiCard({
+function KpiCardImpl({
   label, value, delta, deltaTone = "neon", icon: Icon, hint, delay = 0,
 }: {
   label: string; value: string; delta?: string;
@@ -37,3 +38,5 @@ export function KpiCard({
     </motion.div>
   );
 }
+
+export const KpiCard = memo(KpiCardImpl);
