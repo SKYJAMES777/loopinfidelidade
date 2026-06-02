@@ -1,11 +1,27 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Search, Building2 } from "lucide-react";
+import { Search, Building2, KeyRound, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useState, useMemo } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { listEstablishments, setEstablishmentEnabled } from "@/lib/establishments.functions";
+import {
+  listEstablishments,
+  setEstablishmentEnabled,
+  updateEstablishmentCredentials,
+} from "@/lib/establishments.functions";
 import { Switch } from "@/components/ui/switch";
 import { EmptyState } from "@/components/loopin/EmptyState";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/admin/companies")({
   head: () => ({ meta: [{ title: "Estabelecimentos — Loopin Admin" }] }),
@@ -15,8 +31,13 @@ export const Route = createFileRoute("/admin/companies")({
 function AdminCompanies() {
   const fetchList = useServerFn(listEstablishments);
   const toggleFn = useServerFn(setEstablishmentEnabled);
+  const updateCredsFn = useServerFn(updateEstablishmentCredentials);
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
+  const [editing, setEditing] = useState<{ id: string; email: string; name: string | null } | null>(null);
+  const [emailDraft, setEmailDraft] = useState("");
+  const [passwordDraft, setPasswordDraft] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   const { data: items = [], isLoading } = useQuery({
     queryKey: ["admin", "establishments"],
@@ -28,6 +49,38 @@ function AdminCompanies() {
       toggleFn({ data: vars }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "establishments"] }),
   });
+
+  const updateCreds = useMutation({
+    mutationFn: (vars: { id: string; email?: string; password?: string }) =>
+      updateCredsFn({ data: vars }),
+    onSuccess: () => {
+      toast.success("Credenciais atualizadas.");
+      qc.invalidateQueries({ queryKey: ["admin", "establishments"] });
+      setEditing(null);
+      setPasswordDraft("");
+      setShowPassword(false);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  function openEditor(c: { id: string; email: string; name: string | null }) {
+    setEditing(c);
+    setEmailDraft(c.email);
+    setPasswordDraft("");
+    setShowPassword(false);
+  }
+
+  function submitEditor() {
+    if (!editing) return;
+    const payload: { id: string; email?: string; password?: string } = { id: editing.id };
+    if (emailDraft.trim() && emailDraft.trim() !== editing.email) payload.email = emailDraft.trim();
+    if (passwordDraft) {
+      if (passwordDraft.length < 8) return toast.error("Senha deve ter no mínimo 8 caracteres.");
+      payload.password = passwordDraft;
+    }
+    if (!payload.email && !payload.password) return toast.error("Nada para atualizar.");
+    updateCreds.mutate(payload);
+  }
 
   const filtered = useMemo(() => {
     const s = search.trim().toLowerCase();
@@ -79,6 +132,7 @@ function AdminCompanies() {
               <th className="text-left p-4">Status</th>
               <th className="text-left p-4">Criado</th>
               <th className="text-left p-4">Ativo</th>
+              <th className="text-left p-4">Acesso</th>
             </tr>
           </thead>
           <tbody>
@@ -116,12 +170,83 @@ function AdminCompanies() {
                     }
                   />
                 </td>
+                <td className="p-4">
+                  <button
+                    onClick={() => openEditor({ id: c.id, email: c.email, name: c.name })}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-200 transition"
+                  >
+                    <KeyRound className="size-3.5" /> Editar
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       )}
+
+      <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
+        <DialogContent className="border-white/10 bg-space-950 text-white">
+          <DialogHeader>
+            <DialogTitle>Editar acesso do estabelecimento</DialogTitle>
+            <DialogDescription className="text-slate-400">
+              {editing?.name ?? "Estabelecimento"} — por segurança, a senha atual não pode ser exibida. Defina uma nova senha para substituí-la.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label className="text-xs text-slate-400">E-mail de login</Label>
+              <Input
+                type="email"
+                value={emailDraft}
+                onChange={(e) => setEmailDraft(e.target.value)}
+                className="bg-white/5 border-white/10 text-white"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs text-slate-400">Nova senha (opcional)</Label>
+              <div className="relative">
+                <Input
+                  type={showPassword ? "text" : "password"}
+                  value={passwordDraft}
+                  onChange={(e) => setPasswordDraft(e.target.value)}
+                  placeholder="Mín. 8 caracteres"
+                  className="bg-white/5 border-white/10 text-white pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((s) => !s)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-white"
+                  aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                >
+                  {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </button>
+              </div>
+              <p className="text-[11px] text-slate-500">
+                Deixe em branco para manter a senha atual. Ao salvar, o estabelecimento usará a nova senha no próximo login.
+              </p>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="ghost"
+              onClick={() => setEditing(null)}
+              className="text-slate-300 hover:text-white hover:bg-white/5"
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={submitEditor}
+              disabled={updateCreds.isPending}
+              className="bg-accent-orange text-white hover:bg-accent-orange/90"
+            >
+              {updateCreds.isPending ? <Loader2 className="size-4 animate-spin" /> : "Salvar alterações"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
