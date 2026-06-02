@@ -14,6 +14,81 @@ export type Database = {
   }
   public: {
     Tables: {
+      establishments: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          owner_id: string
+          slug: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          owner_id: string
+          slug?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          owner_id?: string
+          slug?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      point_transactions: {
+        Row: {
+          amount: number
+          card_id: string
+          created_at: string
+          created_by: string | null
+          establishment_id: string
+          id: string
+          note: string | null
+          type: Database["public"]["Enums"]["point_tx_type"]
+        }
+        Insert: {
+          amount: number
+          card_id: string
+          created_at?: string
+          created_by?: string | null
+          establishment_id: string
+          id?: string
+          note?: string | null
+          type: Database["public"]["Enums"]["point_tx_type"]
+        }
+        Update: {
+          amount?: number
+          card_id?: string
+          created_at?: string
+          created_by?: string | null
+          establishment_id?: string
+          id?: string
+          note?: string | null
+          type?: Database["public"]["Enums"]["point_tx_type"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "point_transactions_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "wallet_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "point_transactions_establishment_id_fkey"
+            columns: ["establishment_id"]
+            isOneToOne: false
+            referencedRelation: "establishments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -41,6 +116,54 @@ export type Database = {
         }
         Relationships: []
       }
+      qr_codes: {
+        Row: {
+          card_id: string | null
+          code: string
+          created_at: string
+          enabled: boolean
+          establishment_id: string
+          id: string
+          type: Database["public"]["Enums"]["qr_code_type"]
+          updated_at: string
+        }
+        Insert: {
+          card_id?: string | null
+          code: string
+          created_at?: string
+          enabled?: boolean
+          establishment_id: string
+          id?: string
+          type: Database["public"]["Enums"]["qr_code_type"]
+          updated_at?: string
+        }
+        Update: {
+          card_id?: string | null
+          code?: string
+          created_at?: string
+          enabled?: boolean
+          establishment_id?: string
+          id?: string
+          type?: Database["public"]["Enums"]["qr_code_type"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qr_codes_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "wallet_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "qr_codes_establishment_id_fkey"
+            columns: ["establishment_id"]
+            isOneToOne: false
+            referencedRelation: "establishments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -62,6 +185,53 @@ export type Database = {
         }
         Relationships: []
       }
+      wallet_cards: {
+        Row: {
+          created_at: string
+          customer_email: string | null
+          customer_name: string
+          customer_phone: string | null
+          enabled: boolean
+          establishment_id: string
+          id: string
+          points: number
+          tier: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          customer_email?: string | null
+          customer_name: string
+          customer_phone?: string | null
+          enabled?: boolean
+          establishment_id: string
+          id?: string
+          points?: number
+          tier?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          customer_email?: string | null
+          customer_name?: string
+          customer_phone?: string | null
+          enabled?: boolean
+          establishment_id?: string
+          id?: string
+          points?: number
+          tier?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_cards_establishment_id_fkey"
+            columns: ["establishment_id"]
+            isOneToOne: false
+            referencedRelation: "establishments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -74,9 +244,15 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_establishment_owner: {
+        Args: { _establishment_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       app_role: "SUPER_ADMIN" | "ESTABLISHMENT"
+      point_tx_type: "EARN" | "REDEEM" | "ADJUST"
+      qr_code_type: "STORE" | "CUSTOMER"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -205,6 +381,8 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["SUPER_ADMIN", "ESTABLISHMENT"],
+      point_tx_type: ["EARN", "REDEEM", "ADJUST"],
+      qr_code_type: ["STORE", "CUSTOMER"],
     },
   },
 } as const
