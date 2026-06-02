@@ -56,6 +56,89 @@ export type Database = {
         }
         Relationships: []
       }
+      geofence_campaigns: {
+        Row: {
+          body: string
+          cooldown_minutes: number
+          created_at: string
+          enabled: boolean
+          establishment_id: string
+          id: string
+          name: string
+          radius_m: number
+          title: string
+          updated_at: string
+          url: string | null
+        }
+        Insert: {
+          body: string
+          cooldown_minutes?: number
+          created_at?: string
+          enabled?: boolean
+          establishment_id: string
+          id?: string
+          name: string
+          radius_m?: number
+          title: string
+          updated_at?: string
+          url?: string | null
+        }
+        Update: {
+          body?: string
+          cooldown_minutes?: number
+          created_at?: string
+          enabled?: boolean
+          establishment_id?: string
+          id?: string
+          name?: string
+          radius_m?: number
+          title?: string
+          updated_at?: string
+          url?: string | null
+        }
+        Relationships: []
+      }
+      geofence_triggers: {
+        Row: {
+          campaign_id: string
+          distance_m: number | null
+          establishment_id: string
+          id: string
+          latitude: number | null
+          longitude: number | null
+          triggered_at: string
+          user_id: string
+        }
+        Insert: {
+          campaign_id: string
+          distance_m?: number | null
+          establishment_id: string
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          triggered_at?: string
+          user_id: string
+        }
+        Update: {
+          campaign_id?: string
+          distance_m?: number | null
+          establishment_id?: string
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          triggered_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "geofence_triggers_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "geofence_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       point_transactions: {
         Row: {
           amount: number
