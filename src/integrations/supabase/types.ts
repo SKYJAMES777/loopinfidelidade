@@ -16,26 +16,41 @@ export type Database = {
     Tables: {
       establishments: {
         Row: {
+          address: string | null
           created_at: string
+          formatted_address: string | null
           id: string
+          latitude: number | null
+          longitude: number | null
           name: string
           owner_id: string
+          place_id: string | null
           slug: string | null
           updated_at: string
         }
         Insert: {
+          address?: string | null
           created_at?: string
+          formatted_address?: string | null
           id?: string
+          latitude?: number | null
+          longitude?: number | null
           name: string
           owner_id: string
+          place_id?: string | null
           slug?: string | null
           updated_at?: string
         }
         Update: {
+          address?: string | null
           created_at?: string
+          formatted_address?: string | null
           id?: string
+          latitude?: number | null
+          longitude?: number | null
           name?: string
           owner_id?: string
+          place_id?: string | null
           slug?: string | null
           updated_at?: string
         }
@@ -113,6 +128,39 @@ export type Database = {
           name?: string | null
           tenant?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          p256dh: string
+          updated_at: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          updated_at?: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
+          updated_at?: string
+          user_agent?: string | null
+          user_id?: string
         }
         Relationships: []
       }
