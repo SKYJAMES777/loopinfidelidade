@@ -2,10 +2,11 @@ import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import {
   LayoutDashboard, Users, Wallet, QrCode, Megaphone, BellRing,
   MessageCircle, Bot, Sparkles, Tag, Gift, BarChart3, Settings, Palette, Smartphone,
-  Menu, X,
+  Menu, X, LogOut,
 } from "lucide-react";
 import { Logo } from "./Logo";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/lib/auth";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -46,6 +47,7 @@ const nav = [
 function SidebarImpl() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -162,6 +164,17 @@ function SidebarImpl() {
           </div>
           <p className="mt-2 text-[11px] text-slate-400">0 de 1000 cartões ativos</p>
         </div>
+        {user && (
+          <div className="mt-3 px-1 text-[11px] text-slate-400 truncate">
+            {user.name} <span className="text-slate-600">· {user.email}</span>
+          </div>
+        )}
+        <button
+          onClick={async () => { await logout(); navigate({ to: "/" }); }}
+          className="mt-2 w-full flex items-center justify-center gap-2 py-2 rounded-lg text-xs text-slate-400 hover:text-white hover:bg-white/5 transition"
+        >
+          <LogOut className="size-3.5" /> Sair
+        </button>
       </div>
       </aside>
     </>
