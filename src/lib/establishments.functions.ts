@@ -77,3 +77,31 @@ export const setEstablishmentEnabled = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+export const updateEstablishmentCredentials = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        email: z.string().trim().email().max(255).optional(),
+        password: z.string().min(8).max(72).optional(),
+      })
+      .refine((d) => d.email || d.password, {
+        message: "Informe e-mail ou senha para atualizar.",
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertSuperAdmin(context.userId);
+    const attrs: { email?: string; password?: string; email_confirm?: boolean } = {};
+    if (data.email) {
+      attrs.email = data.email;
+      attrs.email_confirm = true;
+    }
+    if (data.password) attrs.password = data.password;
+
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(data.id, attrs);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
