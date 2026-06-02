@@ -51,9 +51,11 @@ function Landing() {
             <a href="#planos" className="hover:text-white transition">Planos</a>
           </div>
           <div className="flex items-center gap-2">
-            <Link to="/app/login" className="hidden sm:inline-flex text-sm text-slate-300 hover:text-white px-4 py-2">Entrar</Link>
+            <Link to="/admin/login" className="hidden sm:inline-flex items-center gap-2 text-sm text-slate-300 hover:text-white px-4 py-2">
+              Login Administrador
+            </Link>
             <Link to="/app/login" className="inline-flex items-center gap-2 px-4 py-2 bg-white text-space-950 text-sm font-semibold rounded-full hover:bg-slate-200 transition">
-              Solicitar demonstração <ArrowRight className="size-3.5" />
+              Login Estabelecimento <ArrowRight className="size-3.5" />
             </Link>
           </div>
         </div>
@@ -87,11 +89,11 @@ function Landing() {
             className="mt-10 flex flex-wrap items-center gap-3"
           >
             <Link to="/app/login" className="inline-flex items-center gap-2 px-6 py-3.5 bg-white text-space-950 text-sm font-semibold rounded-full hover:bg-slate-200 transition shadow-glow-blue">
-              Falar com especialista <ArrowRight className="size-4" />
+              Login Estabelecimento <ArrowRight className="size-4" />
             </Link>
-            <a href="#features" className="inline-flex items-center gap-2 px-6 py-3.5 border border-white/10 text-sm text-white rounded-full hover:bg-white/5 transition">
-              Ver como funciona
-            </a>
+            <Link to="/admin/login" className="inline-flex items-center gap-2 px-6 py-3.5 border border-white/10 text-sm text-white rounded-full hover:bg-white/5 transition">
+              Login Administrador
+            </Link>
           </motion.div>
 
           <div className="mt-12 grid grid-cols-3 gap-6 max-w-md">
@@ -281,9 +283,14 @@ function Landing() {
             <p className="text-slate-300 mt-4 max-w-xl mx-auto">
               Crie sua conta e tenha o primeiro estabelecimento no ar em menos de 5 minutos.
             </p>
-            <Link to="/app/login" className="mt-8 inline-flex items-center gap-2 px-7 py-3.5 bg-white text-space-950 text-sm font-semibold rounded-full hover:bg-slate-200 transition">
-              Começar agora <ArrowRight className="size-4" />
-            </Link>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              <Link to="/app/login" className="inline-flex items-center gap-2 px-7 py-3.5 bg-white text-space-950 text-sm font-semibold rounded-full hover:bg-slate-200 transition">
+                Login Estabelecimento <ArrowRight className="size-4" />
+              </Link>
+              <Link to="/admin/login" className="inline-flex items-center gap-2 px-7 py-3.5 border border-white/10 text-sm text-white rounded-full hover:bg-white/5 transition">
+                Login Administrador
+              </Link>
+            </div>
           </div>
         </div>
       </section>
