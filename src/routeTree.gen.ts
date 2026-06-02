@@ -31,6 +31,7 @@ import { Route as AppPremiosRouteImport } from './routes/app.premios'
 import { Route as AppPersonalizarRouteImport } from './routes/app.personalizar'
 import { Route as AppLoginRouteImport } from './routes/app.login'
 import { Route as AppInstalarRouteImport } from './routes/app.instalar'
+import { Route as AppGeocercaRouteImport } from './routes/app.geocerca'
 import { Route as AppFidelidadeRouteImport } from './routes/app.fidelidade'
 import { Route as AppDashboardRouteImport } from './routes/app.dashboard'
 import { Route as AppConfiguracoesRouteImport } from './routes/app.configuracoes'
@@ -155,6 +156,11 @@ const AppInstalarRoute = AppInstalarRouteImport.update({
   path: '/instalar',
   getParentRoute: () => AppRoute,
 } as any)
+const AppGeocercaRoute = AppGeocercaRouteImport.update({
+  id: '/geocerca',
+  path: '/geocerca',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppFidelidadeRoute = AppFidelidadeRouteImport.update({
   id: '/fidelidade',
   path: '/fidelidade',
@@ -241,6 +247,7 @@ export interface FileRoutesByFullPath {
   '/app/configuracoes': typeof AppConfiguracoesRoute
   '/app/dashboard': typeof AppDashboardRoute
   '/app/fidelidade': typeof AppFidelidadeRoute
+  '/app/geocerca': typeof AppGeocercaRoute
   '/app/instalar': typeof AppInstalarRoute
   '/app/login': typeof AppLoginRoute
   '/app/personalizar': typeof AppPersonalizarRoute
@@ -275,6 +282,7 @@ export interface FileRoutesByTo {
   '/app/configuracoes': typeof AppConfiguracoesRoute
   '/app/dashboard': typeof AppDashboardRoute
   '/app/fidelidade': typeof AppFidelidadeRoute
+  '/app/geocerca': typeof AppGeocercaRoute
   '/app/instalar': typeof AppInstalarRoute
   '/app/login': typeof AppLoginRoute
   '/app/personalizar': typeof AppPersonalizarRoute
@@ -313,6 +321,7 @@ export interface FileRoutesById {
   '/app/configuracoes': typeof AppConfiguracoesRoute
   '/app/dashboard': typeof AppDashboardRoute
   '/app/fidelidade': typeof AppFidelidadeRoute
+  '/app/geocerca': typeof AppGeocercaRoute
   '/app/instalar': typeof AppInstalarRoute
   '/app/login': typeof AppLoginRoute
   '/app/personalizar': typeof AppPersonalizarRoute
@@ -352,6 +361,7 @@ export interface FileRouteTypes {
     | '/app/configuracoes'
     | '/app/dashboard'
     | '/app/fidelidade'
+    | '/app/geocerca'
     | '/app/instalar'
     | '/app/login'
     | '/app/personalizar'
@@ -386,6 +396,7 @@ export interface FileRouteTypes {
     | '/app/configuracoes'
     | '/app/dashboard'
     | '/app/fidelidade'
+    | '/app/geocerca'
     | '/app/instalar'
     | '/app/login'
     | '/app/personalizar'
@@ -423,6 +434,7 @@ export interface FileRouteTypes {
     | '/app/configuracoes'
     | '/app/dashboard'
     | '/app/fidelidade'
+    | '/app/geocerca'
     | '/app/instalar'
     | '/app/login'
     | '/app/personalizar'
@@ -607,6 +619,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppInstalarRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/geocerca': {
+      id: '/app/geocerca'
+      path: '/geocerca'
+      fullPath: '/app/geocerca'
+      preLoaderRoute: typeof AppGeocercaRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/fidelidade': {
       id: '/app/fidelidade'
       path: '/fidelidade'
@@ -731,6 +750,7 @@ interface AppRouteChildren {
   AppConfiguracoesRoute: typeof AppConfiguracoesRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppFidelidadeRoute: typeof AppFidelidadeRoute
+  AppGeocercaRoute: typeof AppGeocercaRoute
   AppInstalarRoute: typeof AppInstalarRoute
   AppLoginRoute: typeof AppLoginRoute
   AppPersonalizarRoute: typeof AppPersonalizarRoute
@@ -751,6 +771,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppConfiguracoesRoute: AppConfiguracoesRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppFidelidadeRoute: AppFidelidadeRoute,
+  AppGeocercaRoute: AppGeocercaRoute,
   AppInstalarRoute: AppInstalarRoute,
   AppLoginRoute: AppLoginRoute,
   AppPersonalizarRoute: AppPersonalizarRoute,
