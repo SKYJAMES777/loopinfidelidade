@@ -193,6 +193,7 @@ export type Database = {
           enabled: boolean
           id: string
           name: string | null
+          plan: string
           tenant: string | null
           updated_at: string
         }
@@ -201,6 +202,7 @@ export type Database = {
           enabled?: boolean
           id: string
           name?: string | null
+          plan?: string
           tenant?: string | null
           updated_at?: string
         }
@@ -209,6 +211,7 @@ export type Database = {
           enabled?: boolean
           id?: string
           name?: string | null
+          plan?: string
           tenant?: string | null
           updated_at?: string
         }
