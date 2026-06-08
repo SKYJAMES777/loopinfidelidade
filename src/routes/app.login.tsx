@@ -86,7 +86,7 @@ function AppLogin() {
   return (
     <div className="min-h-screen grid lg:grid-cols-2">
       <div className="flex flex-col px-8 sm:px-12 lg:px-20 py-10">
-        <Link to="/"><Logo /></Link>
+        <a href="https://loopinfidelidade.lovable.app/"><Logo /></a>
 
         <motion.div
           initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}

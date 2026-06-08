@@ -17,7 +17,7 @@ function LoginChooser() {
         initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
         className="relative w-full max-w-lg"
       >
-        <Link to="/" className="inline-block mb-10"><Logo /></Link>
+        <a href="https://loopinfidelidade.lovable.app/" className="inline-block mb-10"><Logo /></a>
         <h1 className="text-3xl font-bold text-white tracking-tight">Como você quer acessar o Loopin?</h1>
         <p className="text-sm text-slate-400 mt-2">O Loopin possui dois acessos administrativos. Clientes finais não precisam de login.</p>
 
