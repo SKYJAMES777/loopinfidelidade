@@ -2,11 +2,19 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import {
   ArrowRight, Wallet, QrCode, MessageCircle, BellRing, Sparkles,
-  BarChart3, MapPin, Users, Check, Smartphone,
+  BarChart3, MapPin, Users, Check, Smartphone, ShieldCheck, Store, LogIn,
 } from "lucide-react";
+import { useState } from "react";
 import { Logo } from "@/components/loopin/Logo";
 import { AmbientGlows } from "@/components/loopin/AmbientGlows";
 import { WalletCard } from "@/components/loopin/WalletCard";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -37,6 +45,9 @@ const plans = [
 ];
 
 function Landing() {
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [role, setRole] = useState<"establishment" | "admin">("establishment");
+
   return (
     <div className="min-h-screen relative">
       <AmbientGlows />
@@ -51,12 +62,13 @@ function Landing() {
             <a href="#planos" className="hover:text-white transition">Planos</a>
           </div>
           <div className="flex items-center gap-2">
-            <Link to="/admin/login" className="hidden sm:inline-flex items-center gap-2 text-sm text-slate-300 hover:text-white px-4 py-2">
-              Login Administrador
-            </Link>
-            <Link to="/app/login" className="inline-flex items-center gap-2 px-4 py-2 bg-white text-space-950 text-sm font-semibold rounded-full hover:bg-slate-200 transition">
-              Login Estabelecimento <ArrowRight className="size-3.5" />
-            </Link>
+            <button
+              type="button"
+              onClick={() => setLoginOpen(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-white text-space-950 text-sm font-semibold rounded-full hover:bg-slate-200 transition"
+            >
+              <LogIn className="size-3.5" /> Entrar
+            </button>
           </div>
         </div>
       </nav>
@@ -88,12 +100,13 @@ function Landing() {
             initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.25 }}
             className="mt-10 flex flex-wrap items-center gap-3"
           >
-            <Link to="/app/login" className="inline-flex items-center gap-2 px-6 py-3.5 bg-white text-space-950 text-sm font-semibold rounded-full hover:bg-slate-200 transition shadow-glow-blue">
-              Login Estabelecimento <ArrowRight className="size-4" />
-            </Link>
-            <Link to="/admin/login" className="inline-flex items-center gap-2 px-6 py-3.5 border border-white/10 text-sm text-white rounded-full hover:bg-white/5 transition">
-              Login Administrador
-            </Link>
+            <button
+              type="button"
+              onClick={() => setLoginOpen(true)}
+              className="inline-flex items-center gap-2 px-6 py-3.5 bg-white text-space-950 text-sm font-semibold rounded-full hover:bg-slate-200 transition shadow-glow-blue"
+            >
+              Entrar no Loopin <ArrowRight className="size-4" />
+            </button>
           </motion.div>
 
           <div className="mt-12 grid grid-cols-3 gap-6 max-w-md">
@@ -284,12 +297,13 @@ function Landing() {
               Crie sua conta e tenha o primeiro estabelecimento no ar em menos de 5 minutos.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Link to="/app/login" className="inline-flex items-center gap-2 px-7 py-3.5 bg-white text-space-950 text-sm font-semibold rounded-full hover:bg-slate-200 transition">
-                Login Estabelecimento <ArrowRight className="size-4" />
-              </Link>
-              <Link to="/admin/login" className="inline-flex items-center gap-2 px-7 py-3.5 border border-white/10 text-sm text-white rounded-full hover:bg-white/5 transition">
-                Login Administrador
-              </Link>
+              <button
+                type="button"
+                onClick={() => setLoginOpen(true)}
+                className="inline-flex items-center gap-2 px-7 py-3.5 bg-white text-space-950 text-sm font-semibold rounded-full hover:bg-slate-200 transition"
+              >
+                Entrar no Loopin <ArrowRight className="size-4" />
+              </button>
             </div>
           </div>
         </div>
@@ -301,6 +315,68 @@ function Landing() {
           <p className="text-xs text-slate-500">© {new Date().getFullYear()} Loopin. Fidelização inteligente.</p>
         </div>
       </footer>
+
+      <Dialog open={loginOpen} onOpenChange={setLoginOpen}>
+        <DialogContent className="border-white/10 bg-space-950 text-white sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-white">Entrar no Loopin</DialogTitle>
+            <DialogDescription className="text-slate-400">
+              Selecione o tipo de acesso. Clientes finais não precisam de login.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid grid-cols-2 gap-2 p-1 rounded-full bg-white/[0.04] border border-white/10">
+            <button
+              type="button"
+              onClick={() => setRole("establishment")}
+              className={`flex items-center justify-center gap-2 py-2 rounded-full text-sm font-medium transition ${
+                role === "establishment"
+                  ? "bg-white text-space-950"
+                  : "text-slate-300 hover:text-white"
+              }`}
+            >
+              <Store className="size-4" /> Estabelecimento
+            </button>
+            <button
+              type="button"
+              onClick={() => setRole("admin")}
+              className={`flex items-center justify-center gap-2 py-2 rounded-full text-sm font-medium transition ${
+                role === "admin"
+                  ? "bg-white text-space-950"
+                  : "text-slate-300 hover:text-white"
+              }`}
+            >
+              <ShieldCheck className="size-4" /> Administrador
+            </button>
+          </div>
+
+          {role === "establishment" ? (
+            <div className="space-y-3 pt-2">
+              <p className="text-sm text-slate-300">
+                Acesse o painel do seu estabelecimento para gerenciar CRM, campanhas, Wallet e cashback.
+              </p>
+              <Link
+                to="/app/login"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-accent-blue text-white text-sm font-semibold hover:bg-accent-blue/90 transition"
+              >
+                Continuar como Estabelecimento <ArrowRight className="size-4" />
+              </Link>
+            </div>
+          ) : (
+            <div className="space-y-3 pt-2">
+              <p className="text-sm text-slate-300">
+                Acesso restrito ao time Loopin: estabelecimentos, planos e cobranças.
+              </p>
+              <Link
+                to="/admin/login"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-accent-orange text-white text-sm font-semibold hover:bg-accent-orange/90 transition"
+              >
+                Continuar como Administrador <ArrowRight className="size-4" />
+              </Link>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
