@@ -1,10 +1,17 @@
-import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { AdminSidebar } from "@/components/loopin/AdminSidebar";
 import { AmbientGlows } from "@/components/loopin/AmbientGlows";
 import { useAuth, routeForRole } from "@/lib/auth";
 
 export const Route = createFileRoute("/admin")({
+  ssr: false,
+  beforeLoad: async ({ location }) => {
+    if (location.pathname === "/admin/login") return;
+    const { supabase } = await import("@/integrations/supabase/client");
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) throw redirect({ to: "/admin/login", replace: true });
+  },
   head: () => ({ meta: [{ title: "Super Admin — Loopin" }] }),
   component: AdminLayout,
 });
