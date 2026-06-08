@@ -22,9 +22,9 @@ export const getAuthSnapshot = createServerFn({ method: "GET" })
       supabaseAdmin.auth.admin.getUserById(userId),
     ]);
 
-    if (roleError) throw new Error(roleError.message);
-    if (profileError) throw new Error(profileError.message);
-    if (authError) throw new Error(authError.message);
+    if (roleError) { console.error("server-fn error", roleError); throw new Error("Operação falhou. Tente novamente."); }
+    if (profileError) { console.error("server-fn error", profileError); throw new Error("Operação falhou. Tente novamente."); }
+    if (authError) { console.error("server-fn error", authError); throw new Error("Operação falhou. Tente novamente."); }
 
     const role = roleRow?.role as AuthSnapshot["role"] | undefined;
     if (!role) throw new Error("Role não encontrada para o usuário autenticado.");

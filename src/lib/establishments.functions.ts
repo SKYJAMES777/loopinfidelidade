@@ -10,7 +10,7 @@ async function assertSuperAdmin(userId: string) {
     .eq("user_id", userId)
     .eq("role", "SUPER_ADMIN")
     .maybeSingle();
-  if (error) throw new Error(error.message);
+  if (error) { console.error("server-fn error", error); throw new Error("Operação falhou. Tente novamente."); }
   if (!data) throw new Error("Forbidden: Super Admin required");
 }
 
@@ -45,7 +45,7 @@ export const listEstablishments = createServerFn({ method: "GET" })
       .from("user_roles")
       .select("user_id")
       .eq("role", "ESTABLISHMENT");
-    if (rolesErr) throw new Error(rolesErr.message);
+    if (rolesErr) { console.error("server-fn error", rolesErr); throw new Error("Operação falhou. Tente novamente."); }
 
     const ids = (roles ?? []).map((r) => r.user_id);
     if (ids.length === 0) return [];
@@ -54,7 +54,7 @@ export const listEstablishments = createServerFn({ method: "GET" })
       .from("profiles")
       .select("id, name, tenant, enabled, created_at, plan")
       .in("id", ids);
-    if (profErr) throw new Error(profErr.message);
+    if (profErr) { console.error("server-fn error", profErr); throw new Error("Operação falhou. Tente novamente."); }
 
     // Fetch emails from auth via admin API
     const emailById = new Map<string, string>();
@@ -87,7 +87,7 @@ export const setEstablishmentEnabled = createServerFn({ method: "POST" })
       .from("profiles")
       .update({ enabled: data.enabled })
       .eq("id", data.id);
-    if (error) throw new Error(error.message);
+    if (error) { console.error("server-fn error", error); throw new Error("Operação falhou. Tente novamente."); }
     return { ok: true };
   });
 
@@ -115,7 +115,7 @@ export const updateEstablishmentCredentials = createServerFn({ method: "POST" })
     if (data.password) attrs.password = data.password;
 
     const { error } = await supabaseAdmin.auth.admin.updateUserById(data.id, attrs);
-    if (error) throw new Error(error.message);
+    if (error) { console.error("server-fn error", error); throw new Error("Operação falhou. Tente novamente."); }
     return { ok: true };
   });
 
@@ -130,6 +130,6 @@ export const updateEstablishmentPlan = createServerFn({ method: "POST" })
       .from("profiles")
       .update({ plan: data.plan })
       .eq("id", data.id);
-    if (error) throw new Error(error.message);
+    if (error) { console.error("server-fn error", error); throw new Error("Operação falhou. Tente novamente."); }
     return { ok: true };
   });

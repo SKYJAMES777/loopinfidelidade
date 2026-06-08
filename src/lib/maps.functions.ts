@@ -31,7 +31,8 @@ export const geocodeAddress = createServerFn({ method: "POST" })
     });
     if (!res.ok) {
       const txt = await res.text();
-      throw new Error(`Geocode HTTP ${res.status}: ${txt.slice(0, 200)}`);
+      console.error("geocode upstream", res.status, txt.slice(0, 500));
+      throw new Error("Falha ao consultar o endereço. Tente novamente.");
     }
     const body = (await res.json()) as {
       status: string;

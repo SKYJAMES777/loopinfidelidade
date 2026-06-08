@@ -23,7 +23,7 @@ export const getMyEstablishment = createServerFn({ method: "GET" })
       .order("created_at", { ascending: true })
       .limit(1)
       .maybeSingle();
-    if (error) throw new Error(error.message);
+    if (error) { console.error("server-fn error", error); throw new Error("Operação falhou. Tente novamente."); }
     return data;
   });
 
@@ -58,10 +58,8 @@ export const upsertMyEstablishment = createServerFn({ method: "POST" })
         const g = await geocodeAddress({ data: { address: data.address } });
         geo = g;
       } catch (e) {
-        // Save without geo if lookup fails, propagate the message.
-        throw new Error(
-          `Não foi possível localizar o endereço: ${(e as Error).message}`,
-        );
+        console.error("geocode failure", e);
+        throw new Error("Não foi possível localizar o endereço informado.");
       }
     }
 
@@ -89,7 +87,7 @@ export const upsertMyEstablishment = createServerFn({ method: "POST" })
         .eq("id", existing.id)
         .select("id, name, address, formatted_address, latitude, longitude, place_id")
         .single();
-      if (error) throw new Error(error.message);
+      if (error) { console.error("server-fn error", error); throw new Error("Operação falhou. Tente novamente."); }
       return row;
     }
 
@@ -98,6 +96,6 @@ export const upsertMyEstablishment = createServerFn({ method: "POST" })
       .insert(payload)
       .select("id, name, address, formatted_address, latitude, longitude, place_id")
       .single();
-    if (error) throw new Error(error.message);
+    if (error) { console.error("server-fn error", error); throw new Error("Operação falhou. Tente novamente."); }
     return row;
   });
