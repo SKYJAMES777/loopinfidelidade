@@ -58,10 +58,8 @@ export const upsertMyEstablishment = createServerFn({ method: "POST" })
         const g = await geocodeAddress({ data: { address: data.address } });
         geo = g;
       } catch (e) {
-        // Save without geo if lookup fails, propagate the message.
-        throw new Error(
-          `Não foi possível localizar o endereço: ${(e as Error).message}`,
-        );
+        console.error("geocode failure", e);
+        throw new Error("Não foi possível localizar o endereço informado.");
       }
     }
 
