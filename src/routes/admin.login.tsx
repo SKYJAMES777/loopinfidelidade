@@ -82,7 +82,7 @@ function AdminLogin() {
         initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
         className="w-full max-w-md"
       >
-        <Link to="/" className="inline-block mb-10"><Logo /></Link>
+        <a href="https://loopinfidelidade.lovable.app/" className="inline-block mb-10"><Logo /></a>
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-accent-orange/30 bg-accent-orange/10 text-[10px] uppercase tracking-widest text-accent-orange font-bold mb-5">
           <ShieldCheck className="size-3" /> Acesso Super Admin
         </div>

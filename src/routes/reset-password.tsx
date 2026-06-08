@@ -33,6 +33,7 @@ function ResetPassword() {
     toast.success("Senha atualizada. Faça login novamente.");
     await supabase.auth.signOut();
     navigate({ to: "/login" });
+    setTimeout(() => { window.location.href = "https://loopinfidelidade.lovable.app/"; }, 100);
   }
 
   return (
