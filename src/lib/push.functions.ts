@@ -28,7 +28,7 @@ export const savePushSubscription = createServerFn({ method: "POST" })
         },
         { onConflict: "endpoint" },
       );
-    if (error) throw new Error(error.message);
+    if (error) { console.error("server-fn error", error); throw new Error("Operação falhou. Tente novamente."); }
     return { ok: true };
   });
 
@@ -44,7 +44,7 @@ export const removePushSubscription = createServerFn({ method: "POST" })
       .delete()
       .eq("endpoint", data.endpoint)
       .eq("user_id", userId);
-    if (error) throw new Error(error.message);
+    if (error) { console.error("server-fn error", error); throw new Error("Operação falhou. Tente novamente."); }
     return { ok: true };
   });
 
@@ -56,7 +56,7 @@ export const sendTestPush = createServerFn({ method: "POST" })
       .from("push_subscriptions")
       .select("endpoint, p256dh, auth")
       .eq("user_id", userId);
-    if (error) throw new Error(error.message);
+    if (error) { console.error("server-fn error", error); throw new Error("Operação falhou. Tente novamente."); }
     if (!subs?.length) throw new Error("Nenhuma inscrição encontrada");
 
     const { sendWebPush } = await import("./push.server");

@@ -23,7 +23,7 @@ export const getMyEstablishment = createServerFn({ method: "GET" })
       .order("created_at", { ascending: true })
       .limit(1)
       .maybeSingle();
-    if (error) throw new Error(error.message);
+    if (error) { console.error("server-fn error", error); throw new Error("Operação falhou. Tente novamente."); }
     return data;
   });
 
@@ -89,7 +89,7 @@ export const upsertMyEstablishment = createServerFn({ method: "POST" })
         .eq("id", existing.id)
         .select("id, name, address, formatted_address, latitude, longitude, place_id")
         .single();
-      if (error) throw new Error(error.message);
+      if (error) { console.error("server-fn error", error); throw new Error("Operação falhou. Tente novamente."); }
       return row;
     }
 
@@ -98,6 +98,6 @@ export const upsertMyEstablishment = createServerFn({ method: "POST" })
       .insert(payload)
       .select("id, name, address, formatted_address, latitude, longitude, place_id")
       .single();
-    if (error) throw new Error(error.message);
+    if (error) { console.error("server-fn error", error); throw new Error("Operação falhou. Tente novamente."); }
     return row;
   });

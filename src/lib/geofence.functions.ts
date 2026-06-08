@@ -35,14 +35,14 @@ export const listMyGeofenceCampaigns = createServerFn({ method: "GET" })
       .select("id, name, latitude, longitude, formatted_address")
       .eq("owner_id", userId)
       .maybeSingle();
-    if (e1) throw new Error(e1.message);
+    if (e1) { console.error("server-fn error", e1); throw new Error("Operação falhou. Tente novamente."); }
     if (!est) return { establishment: null, campaigns: [] as any[] };
     const { data, error } = await supabase
       .from("geofence_campaigns")
       .select("*")
       .eq("establishment_id", est.id)
       .order("created_at", { ascending: false });
-    if (error) throw new Error(error.message);
+    if (error) { console.error("server-fn error", error); throw new Error("Operação falhou. Tente novamente."); }
     return { establishment: est, campaigns: data ?? [] };
   });
 
@@ -56,7 +56,7 @@ export const upsertGeofenceCampaign = createServerFn({ method: "POST" })
       .select("id")
       .eq("owner_id", userId)
       .maybeSingle();
-    if (e1) throw new Error(e1.message);
+    if (e1) { console.error("server-fn error", e1); throw new Error("Operação falhou. Tente novamente."); }
     if (!est) throw new Error("Cadastre seu estabelecimento primeiro");
     const payload = {
       establishment_id: est.id,
@@ -142,7 +142,7 @@ export const checkGeofenceProximity = createServerFn({ method: "POST" })
         "id, establishment_id, title, body, url, radius_m, cooldown_minutes, establishments:establishment_id(latitude, longitude)",
       )
       .eq("enabled", true);
-    if (error) throw new Error(error.message);
+    if (error) { console.error("server-fn error", error); throw new Error("Operação falhou. Tente novamente."); }
 
     const fired: { campaign_id: string; distance_m: number }[] = [];
     const { sendWebPush } = await import("./push.server");
