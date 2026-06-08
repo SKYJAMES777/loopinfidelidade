@@ -21,7 +21,19 @@ export type EstablishmentRow = {
   email: string;
   enabled: boolean;
   created_at: string;
+  plan: string;
 };
+
+export const PLAN_OPTIONS = [
+  { name: "Starter", cards: 200, price: 97 },
+  { name: "Growth", cards: 500, price: 197 },
+  { name: "Pro", cards: 1000, price: 347 },
+  { name: "Scale", cards: 3000, price: 697 },
+  { name: "Business", cards: 5000, price: 1097 },
+  { name: "Enterprise", cards: 10000, price: 1997 },
+] as const;
+
+const PLAN_NAMES = PLAN_OPTIONS.map((p) => p.name) as unknown as [string, ...string[]];
 
 export const listEstablishments = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -40,7 +52,7 @@ export const listEstablishments = createServerFn({ method: "GET" })
 
     const { data: profiles, error: profErr } = await supabaseAdmin
       .from("profiles")
-      .select("id, name, tenant, enabled, created_at")
+      .select("id, name, tenant, enabled, created_at, plan")
       .in("id", ids);
     if (profErr) throw new Error(profErr.message);
 
@@ -59,6 +71,7 @@ export const listEstablishments = createServerFn({ method: "GET" })
       tenant: p.tenant,
       enabled: p.enabled,
       created_at: p.created_at,
+      plan: (p as { plan?: string }).plan ?? "Starter",
       email: emailById.get(p.id) ?? "",
     }));
   });
@@ -102,6 +115,21 @@ export const updateEstablishmentCredentials = createServerFn({ method: "POST" })
     if (data.password) attrs.password = data.password;
 
     const { error } = await supabaseAdmin.auth.admin.updateUserById(data.id, attrs);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const updateEstablishmentPlan = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z.object({ id: z.string().uuid(), plan: z.enum(PLAN_NAMES) }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertSuperAdmin(context.userId);
+    const { error } = await supabaseAdmin
+      .from("profiles")
+      .update({ plan: data.plan })
+      .eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
