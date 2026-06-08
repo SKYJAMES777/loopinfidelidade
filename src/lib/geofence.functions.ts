@@ -72,8 +72,12 @@ export const upsertGeofenceCampaign = createServerFn({ method: "POST" })
       const { error } = await supabase
         .from("geofence_campaigns")
         .update(payload)
-        .eq("id", data.id);
-      if (error) throw new Error(error.message);
+        .eq("id", data.id)
+        .eq("establishment_id", est.id);
+      if (error) {
+        console.error("upsertGeofenceCampaign update", error);
+        throw new Error("Falha ao atualizar a campanha.");
+      }
       return { id: data.id };
     }
     const { data: row, error } = await supabase
@@ -81,7 +85,10 @@ export const upsertGeofenceCampaign = createServerFn({ method: "POST" })
       .insert(payload)
       .select("id")
       .single();
-    if (error) throw new Error(error.message);
+    if (error) {
+      console.error("upsertGeofenceCampaign insert", error);
+      throw new Error("Falha ao criar a campanha.");
+    }
     return { id: row.id };
   });
 
@@ -89,11 +96,26 @@ export const deleteGeofenceCampaign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i) => z.object({ id: z.string().uuid() }).parse(i))
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase
+    const { supabase, userId } = context;
+    const { data: est, error: e1 } = await supabase
+      .from("establishments")
+      .select("id")
+      .eq("owner_id", userId)
+      .maybeSingle();
+    if (e1) {
+      console.error("deleteGeofenceCampaign est", e1);
+      throw new Error("Falha ao validar estabelecimento.");
+    }
+    if (!est) throw new Error("Estabelecimento não encontrado.");
+    const { error } = await supabase
       .from("geofence_campaigns")
       .delete()
-      .eq("id", data.id);
-    if (error) throw new Error(error.message);
+      .eq("id", data.id)
+      .eq("establishment_id", est.id);
+    if (error) {
+      console.error("deleteGeofenceCampaign", error);
+      throw new Error("Falha ao remover a campanha.");
+    }
     return { ok: true };
   });
 
