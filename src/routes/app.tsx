@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { Sidebar } from "@/components/loopin/Sidebar";
 import { AmbientGlows } from "@/components/loopin/AmbientGlows";
@@ -6,6 +6,13 @@ import { useAuth, routeForRole } from "@/lib/auth";
 import { useGeofenceWatcher } from "@/lib/use-geofence";
 
 export const Route = createFileRoute("/app")({
+  ssr: false,
+  beforeLoad: async ({ location }) => {
+    if (location.pathname === "/app/login") return;
+    const { supabase } = await import("@/integrations/supabase/client");
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) throw redirect({ to: "/app/login", replace: true });
+  },
   component: AppLayout,
 });
 
