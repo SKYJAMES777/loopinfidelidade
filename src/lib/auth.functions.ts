@@ -26,10 +26,31 @@ export const getAuthSnapshot = createServerFn({ method: "GET" })
     if (profileError) { console.error("server-fn error", profileError); throw new Error("Operação falhou. Tente novamente."); }
     if (authError) { console.error("server-fn error", authError); throw new Error("Operação falhou. Tente novamente."); }
 
-    const role = roleRow?.role as AuthSnapshot["role"] | undefined;
-    if (!role) throw new Error("Role não encontrada para o usuário autenticado.");
-
     const email = authUser.user?.email ?? "";
+    let role = roleRow?.role as AuthSnapshot["role"] | undefined;
+
+    // Fallback: garantir role default (ESTABLISHMENT) caso o trigger não tenha rodado.
+    // Allowlist de SUPER_ADMIN permanece restrita aos emails de staff.
+    if (!role) {
+      const staffEmails = ["admin@loopin.com", "alexanderaraldi@gmail.com"];
+      const fallbackRole: AuthSnapshot["role"] = staffEmails.includes(email) ? "SUPER_ADMIN" : "ESTABLISHMENT";
+      const { error: insertError } = await supabaseAdmin
+        .from("user_roles")
+        .insert({ user_id: userId, role: fallbackRole });
+      if (insertError && insertError.code !== "23505") {
+        console.error("server-fn error (role fallback)", insertError);
+        throw new Error("Não foi possível inicializar sua conta. Tente novamente.");
+      }
+      role = fallbackRole;
+    }
+
+    // Garantir profile caso o trigger não tenha criado.
+    if (!profile) {
+      await supabaseAdmin
+        .from("profiles")
+        .insert({ id: userId, name: email.split("@")[0] ?? "", enabled: true })
+        .then(() => {}, (e) => console.error("server-fn error (profile fallback)", e));
+    }
 
     return {
       id: userId,

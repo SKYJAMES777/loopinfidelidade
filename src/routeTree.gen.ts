@@ -21,6 +21,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as PwaRewardsRouteImport } from './routes/pwa.rewards'
 import { Route as PwaProfileRouteImport } from './routes/pwa.profile'
 import { Route as PwaHistoryRouteImport } from './routes/pwa.history'
+import { Route as DebugAuthRouteImport } from './routes/debug.auth'
 import { Route as CardIdRouteImport } from './routes/card.$id'
 import { Route as AppWhatsappRouteImport } from './routes/app.whatsapp'
 import { Route as AppWalletRouteImport } from './routes/app.wallet'
@@ -105,6 +106,11 @@ const PwaHistoryRoute = PwaHistoryRouteImport.update({
   id: '/history',
   path: '/history',
   getParentRoute: () => PwaRoute,
+} as any)
+const DebugAuthRoute = DebugAuthRouteImport.update({
+  id: '/debug/auth',
+  path: '/debug/auth',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const CardIdRoute = CardIdRouteImport.update({
   id: '/card/$id',
@@ -258,6 +264,7 @@ export interface FileRoutesByFullPath {
   '/app/wallet': typeof AppWalletRoute
   '/app/whatsapp': typeof AppWhatsappRoute
   '/card/$id': typeof CardIdRoute
+  '/debug/auth': typeof DebugAuthRoute
   '/pwa/history': typeof PwaHistoryRoute
   '/pwa/profile': typeof PwaProfileRoute
   '/pwa/rewards': typeof PwaRewardsRoute
@@ -293,6 +300,7 @@ export interface FileRoutesByTo {
   '/app/wallet': typeof AppWalletRoute
   '/app/whatsapp': typeof AppWhatsappRoute
   '/card/$id': typeof CardIdRoute
+  '/debug/auth': typeof DebugAuthRoute
   '/pwa/history': typeof PwaHistoryRoute
   '/pwa/profile': typeof PwaProfileRoute
   '/pwa/rewards': typeof PwaRewardsRoute
@@ -332,6 +340,7 @@ export interface FileRoutesById {
   '/app/wallet': typeof AppWalletRoute
   '/app/whatsapp': typeof AppWhatsappRoute
   '/card/$id': typeof CardIdRoute
+  '/debug/auth': typeof DebugAuthRoute
   '/pwa/history': typeof PwaHistoryRoute
   '/pwa/profile': typeof PwaProfileRoute
   '/pwa/rewards': typeof PwaRewardsRoute
@@ -372,6 +381,7 @@ export interface FileRouteTypes {
     | '/app/wallet'
     | '/app/whatsapp'
     | '/card/$id'
+    | '/debug/auth'
     | '/pwa/history'
     | '/pwa/profile'
     | '/pwa/rewards'
@@ -407,6 +417,7 @@ export interface FileRouteTypes {
     | '/app/wallet'
     | '/app/whatsapp'
     | '/card/$id'
+    | '/debug/auth'
     | '/pwa/history'
     | '/pwa/profile'
     | '/pwa/rewards'
@@ -445,6 +456,7 @@ export interface FileRouteTypes {
     | '/app/wallet'
     | '/app/whatsapp'
     | '/card/$id'
+    | '/debug/auth'
     | '/pwa/history'
     | '/pwa/profile'
     | '/pwa/rewards'
@@ -461,6 +473,7 @@ export interface RootRouteChildren {
   PwaRoute: typeof PwaRouteWithChildren
   ResetPasswordRoute: typeof ResetPasswordRoute
   CardIdRoute: typeof CardIdRoute
+  DebugAuthRoute: typeof DebugAuthRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -548,6 +561,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/pwa/history'
       preLoaderRoute: typeof PwaHistoryRouteImport
       parentRoute: typeof PwaRoute
+    }
+    '/debug/auth': {
+      id: '/debug/auth'
+      path: '/debug/auth'
+      fullPath: '/debug/auth'
+      preLoaderRoute: typeof DebugAuthRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/card/$id': {
       id: '/card/$id'
@@ -810,6 +830,7 @@ const rootRouteChildren: RootRouteChildren = {
   PwaRoute: PwaRouteWithChildren,
   ResetPasswordRoute: ResetPasswordRoute,
   CardIdRoute: CardIdRoute,
+  DebugAuthRoute: DebugAuthRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
