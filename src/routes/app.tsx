@@ -3,7 +3,6 @@ import { useEffect } from "react";
 import { Sidebar } from "@/components/loopin/Sidebar";
 import { AmbientGlows } from "@/components/loopin/AmbientGlows";
 import { useAuth, routeForRole } from "@/lib/auth";
-import { useGeofenceWatcher } from "@/lib/use-geofence";
 
 export const Route = createFileRoute("/app")({
   ssr: false,
@@ -21,7 +20,7 @@ function AppLayout() {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isLoginRoute = pathname === "/app/login";
-  useGeofenceWatcher();
+  // Módulo de geofence desabilitado (sprint de estabilização). Apenas UI.
 
   useEffect(() => {
     if (isLoginRoute) return;
