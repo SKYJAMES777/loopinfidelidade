@@ -46,11 +46,9 @@ function AdminLogin() {
     setBusy(true);
     try {
       if (mode === "signup") {
-        const allowedAdmins = ["admin@loopin.com", "alexanderaraldi@gmail.com"];
-        if (!allowedAdmins.includes(parsed.data.email.toLowerCase())) {
-          toast.error("Este e-mail não está autorizado como Super Admin.");
-          return;
-        }
+        // Authorization is enforced server-side by the handle_new_user trigger,
+        // which only grants SUPER_ADMIN to a hardcoded staff allowlist.
+        // Any other email signing up here is silently created as ESTABLISHMENT.
         const { error } = await signUp({
           email: parsed.data.email,
           password: parsed.data.password,
@@ -58,7 +56,7 @@ function AdminLogin() {
           expectedRole: "SUPER_ADMIN",
         });
         if (error) return toast.error(error);
-        toast.success("Conta criada. Você já está logado.");
+        toast.success("Conta criada. Se seu e-mail estiver autorizado, o acesso de Super Admin será aplicado automaticamente.");
       } else {
         const { error } = await signIn(parsed.data.email, parsed.data.password);
         if (error) return toast.error(error);

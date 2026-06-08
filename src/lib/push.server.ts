@@ -1,14 +1,19 @@
-// SERVER-ONLY: contains the VAPID private key. Never import from client code.
+// SERVER-ONLY: reads the VAPID private key from env. Never import from client code.
 import webpush from "web-push";
 import { VAPID_PUBLIC_KEY } from "./push.config";
 
-const VAPID_PRIVATE_KEY = "rI7FZCFfO40Pc0YoJrfUOcsmEpTVARvCmFadCoy39S0";
 const VAPID_SUBJECT = "mailto:admin@loopin.com";
 
 let configured = false;
 function ensureConfigured() {
   if (configured) return;
-  webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+  const privateKey = process.env.VAPID_PRIVATE_KEY;
+  if (!privateKey) {
+    throw new Error(
+      "VAPID_PRIVATE_KEY is not configured. Set it as a server secret to enable Web Push.",
+    );
+  }
+  webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, privateKey);
   configured = true;
 }
 

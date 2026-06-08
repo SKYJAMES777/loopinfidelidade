@@ -38,11 +38,12 @@ export const removePushSubscription = createServerFn({ method: "POST" })
     z.object({ endpoint: z.string().url().max(2000) }).parse(input),
   )
   .handler(async ({ data, context }) => {
-    const { supabase } = context;
+    const { supabase, userId } = context;
     const { error } = await supabase
       .from("push_subscriptions")
       .delete()
-      .eq("endpoint", data.endpoint);
+      .eq("endpoint", data.endpoint)
+      .eq("user_id", userId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
