@@ -23,6 +23,7 @@ import { Route as PwaProfileRouteImport } from './routes/pwa.profile'
 import { Route as PwaHistoryRouteImport } from './routes/pwa.history'
 import { Route as DebugAuthRouteImport } from './routes/debug.auth'
 import { Route as CardIdRouteImport } from './routes/card.$id'
+import { Route as CCodeRouteImport } from './routes/c.$code'
 import { Route as AppWhatsappRouteImport } from './routes/app.whatsapp'
 import { Route as AppWalletRouteImport } from './routes/app.wallet'
 import { Route as AppRelatoriosRouteImport } from './routes/app.relatorios'
@@ -115,6 +116,11 @@ const DebugAuthRoute = DebugAuthRouteImport.update({
 const CardIdRoute = CardIdRouteImport.update({
   id: '/card/$id',
   path: '/card/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CCodeRoute = CCodeRouteImport.update({
+  id: '/c/$code',
+  path: '/c/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppWhatsappRoute = AppWhatsappRouteImport.update({
@@ -263,6 +269,7 @@ export interface FileRoutesByFullPath {
   '/app/relatorios': typeof AppRelatoriosRoute
   '/app/wallet': typeof AppWalletRoute
   '/app/whatsapp': typeof AppWhatsappRoute
+  '/c/$code': typeof CCodeRoute
   '/card/$id': typeof CardIdRoute
   '/debug/auth': typeof DebugAuthRoute
   '/pwa/history': typeof PwaHistoryRoute
@@ -299,6 +306,7 @@ export interface FileRoutesByTo {
   '/app/relatorios': typeof AppRelatoriosRoute
   '/app/wallet': typeof AppWalletRoute
   '/app/whatsapp': typeof AppWhatsappRoute
+  '/c/$code': typeof CCodeRoute
   '/card/$id': typeof CardIdRoute
   '/debug/auth': typeof DebugAuthRoute
   '/pwa/history': typeof PwaHistoryRoute
@@ -339,6 +347,7 @@ export interface FileRoutesById {
   '/app/relatorios': typeof AppRelatoriosRoute
   '/app/wallet': typeof AppWalletRoute
   '/app/whatsapp': typeof AppWhatsappRoute
+  '/c/$code': typeof CCodeRoute
   '/card/$id': typeof CardIdRoute
   '/debug/auth': typeof DebugAuthRoute
   '/pwa/history': typeof PwaHistoryRoute
@@ -380,6 +389,7 @@ export interface FileRouteTypes {
     | '/app/relatorios'
     | '/app/wallet'
     | '/app/whatsapp'
+    | '/c/$code'
     | '/card/$id'
     | '/debug/auth'
     | '/pwa/history'
@@ -416,6 +426,7 @@ export interface FileRouteTypes {
     | '/app/relatorios'
     | '/app/wallet'
     | '/app/whatsapp'
+    | '/c/$code'
     | '/card/$id'
     | '/debug/auth'
     | '/pwa/history'
@@ -455,6 +466,7 @@ export interface FileRouteTypes {
     | '/app/relatorios'
     | '/app/wallet'
     | '/app/whatsapp'
+    | '/c/$code'
     | '/card/$id'
     | '/debug/auth'
     | '/pwa/history'
@@ -472,6 +484,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   PwaRoute: typeof PwaRouteWithChildren
   ResetPasswordRoute: typeof ResetPasswordRoute
+  CCodeRoute: typeof CCodeRoute
   CardIdRoute: typeof CardIdRoute
   DebugAuthRoute: typeof DebugAuthRoute
 }
@@ -574,6 +587,13 @@ declare module '@tanstack/react-router' {
       path: '/card/$id'
       fullPath: '/card/$id'
       preLoaderRoute: typeof CardIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/c/$code': {
+      id: '/c/$code'
+      path: '/c/$code'
+      fullPath: '/c/$code'
+      preLoaderRoute: typeof CCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/whatsapp': {
@@ -829,6 +849,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   PwaRoute: PwaRouteWithChildren,
   ResetPasswordRoute: ResetPasswordRoute,
+  CCodeRoute: CCodeRoute,
   CardIdRoute: CardIdRoute,
   DebugAuthRoute: DebugAuthRoute,
 }
