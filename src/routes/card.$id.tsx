@@ -1,13 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { QrCode, Sparkles, Gift, Clock, Smartphone, Wallet } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import QRCode from "qrcode";
+import { Sparkles, Gift, Clock, Smartphone, Wallet } from "lucide-react";
 import { Logo } from "@/components/loopin/Logo";
 import { AmbientGlows } from "@/components/loopin/AmbientGlows";
+import { getCardSnapshot, type CardSnapshot } from "@/lib/enrollment.functions";
 
 export const Route = createFileRoute("/card/$id")({
+  ssr: false,
   head: () => ({
     meta: [
       { title: "Seu cartão fidelidade — Loopin" },
-      { name: "description", content: "Acompanhe pontos, cashback e prêmios do seu cartão Loopin diretamente do navegador, sem precisar de login." },
+      { name: "description", content: "Acompanhe pontos, cashback e prêmios do seu cartão Loopin." },
     ],
   }),
   component: CardLanding,
@@ -15,6 +20,23 @@ export const Route = createFileRoute("/card/$id")({
 
 function CardLanding() {
   const { id } = Route.useParams();
+  const fetchSnap = useServerFn(getCardSnapshot);
+  const [snap, setSnap] = useState<CardSnapshot | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    fetchSnap({ data: { id } })
+      .then(setSnap)
+      .catch((e) => { console.error(e); setError(e instanceof Error ? e.message : "Erro"); });
+  }, [fetchSnap, id]);
+
+  useEffect(() => {
+    if (snap && canvasRef.current) {
+      QRCode.toCanvas(canvasRef.current, snap.customerCode, { width: 200, margin: 1, color: { dark: "#020617", light: "#ffffff" } })
+        .catch((e) => console.error(e));
+    }
+  }, [snap]);
 
   return (
     <div className="min-h-screen relative bg-space-950">
@@ -25,20 +47,22 @@ function CardLanding() {
           <span className="text-[10px] uppercase tracking-widest text-slate-500">Cartão #{id.slice(0, 6)}</span>
         </header>
 
+        {error && <div className="rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-sm p-3">{error}</div>}
+
         <article className="relative rounded-3xl overflow-hidden p-6 bg-gradient-to-br from-accent-orange via-accent-orange/70 to-accent-blue/60 text-white shadow-2xl">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(255,255,255,0.25),transparent_55%)]" />
           <div className="relative">
-            <div className="text-[10px] uppercase tracking-widest opacity-80">Loopin · cartão fidelidade</div>
-            <h1 className="text-2xl font-bold mt-1">Seu cartão</h1>
+            <div className="text-[10px] uppercase tracking-widest opacity-80">Loopin · {snap?.establishmentName ?? "cartão fidelidade"}</div>
+            <h1 className="text-2xl font-bold mt-1">{snap?.customerName ?? "Seu cartão"}</h1>
             <div className="mt-6 grid grid-cols-3 gap-3">
-              <Stat label="Pontos" value="0" />
-              <Stat label="Cashback" value="R$ 0,00" />
-              <Stat label="Visitas" value="0" />
+              <Stat label="Pontos" value={String(snap?.points ?? 0)} />
+              <Stat label="Cashback" value={`R$ ${(snap?.cashback ?? 0).toFixed(2).replace(".", ",")}`} />
+              <Stat label="Visitas" value={String(snap?.visits ?? 0)} />
             </div>
-            <div className="mt-5 flex items-center justify-between pt-4 border-t border-white/25">
+            <div className="mt-5 flex items-center justify-between pt-4 border-t border-white/25 gap-3">
               <div className="text-xs opacity-80">Apresente este QR no caixa</div>
-              <div className="size-14 bg-white rounded-xl p-1.5 grid place-items-center">
-                <QrCode className="size-10 text-space-950" strokeWidth={1.5} />
+              <div className="bg-white rounded-xl p-1.5 grid place-items-center">
+                <canvas ref={canvasRef} className="size-20" />
               </div>
             </div>
           </div>
@@ -62,7 +86,7 @@ function CardLanding() {
         </section>
 
         <p className="text-center text-[11px] text-slate-500">
-          Sem senha, sem cadastro complicado. Quer ver todos os seus cartões em um só lugar?{" "}
+          Sem senha, sem cadastro complicado.{" "}
           <Link to="/pwa" className="text-accent-blue hover:underline">Abrir minha carteira</Link>.
         </p>
       </div>

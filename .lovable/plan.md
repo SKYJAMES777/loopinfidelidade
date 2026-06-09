@@ -1,78 +1,63 @@
-## Sprint de Estabilização do Loopin
+# Corrigir QR Codes e cadastro do cliente
 
-Sem novas funcionalidades. Foco em estabilidade, limpeza e MVP confiável.
+## Diagnóstico
 
-### 1. Auditoria e limpeza
-- Varrer `src/` listando: rotas, componentes, hooks, libs.
-- Detectar imports quebrados (`tsc --noEmit` informalmente via build), arquivos órfãos, mocks não usados (`admin-mock.ts`, `mock-data.ts`, `pwa-mock.ts`).
-- Remover providers/contextos duplicados se houver.
-- Relatório de remoção no chat antes de apagar.
+A rota `src/routes/app.qr-codes.tsx` é hoje **puro mockup**:
 
-### 2. Autenticação (simplificar)
-- Manter apenas `AuthProvider` em `src/lib/auth.tsx`.
-- Fluxo único: `onAuthStateChange` → fetch role via `getAuthSnapshot` → redirect.
-- Garantir: 1 listener, sem race conditions, sem loops, cache de snapshot mantido.
-- Se usuário autenticado não tiver role na tabela `user_roles`, criar `ESTABLISHMENT` automaticamente (no server-fn `getAuthSnapshot`).
-- Mensagens de erro claras (toast) em falhas Supabase.
+- O "QR da loja" é apenas um ícone `<QrCode />` do lucide — não há QR real, nem URL real (texto fixo `loopin.app/c/cafe-estelar`).
+- O botão **"Abrir leitor"** não tem `onClick` — por isso a câmera nunca abre.
+- A rota pública `src/routes/card/$id.tsx` é estática: mostra "0 pontos / R$ 0,00 / 0 visitas" e **não cadastra o cliente** nem consulta o banco.
+- Não existe nenhuma página de cadastro do cliente acionada pelo QR da loja.
 
-### 3. Roles
-- Apenas `SUPER_ADMIN` e `ESTABLISHMENT` (já está). Confirmar enum.
-- Trigger `handle_new_user` já cria role default — manter.
-- Fallback no server: se role ausente, insert ESTABLISHMENT.
+Resultado: o estabelecimento não consegue exibir um QR útil, o leitor não abre a câmera, e o cliente que escaneia o QR cai numa landing estática sem se cadastrar.
 
-### 4. Redirecionamento pós-login
-- `/admin/login` e `/app/login` → após sucesso, redirect por role.
-- Nunca ficar em `/login`. Validar `routeForRole`.
+## Escopo do plano (apenas estabilizar essa rota)
 
-### 5. Página /debug/auth
-- Nova rota temporária mostrando user_id, email, role, tenant, session status.
-- Pública (não protegida), só leitura.
+1. **QR da loja (gerar de verdade)**
+   - Carregar o `establishment` do usuário logado via server function (`requireSupabaseAuth` + tabela `establishments` por `owner_id`).
+   - Garantir um registro em `qr_codes` do tipo `STORE` (criar se não existir) e usar `code` como slug.
+   - Construir a URL pública: `https://loopinfidelidade.lovable.app/c/{code}`.
+   - Renderizar o QR usando a lib `qrcode` (canvas) — adicionar dependência.
+   - Implementar **Baixar** (download do PNG do canvas) e **Compartilhar** (`navigator.share` com fallback de copiar link).
 
-### 6. Módulos desabilitados (visual apenas)
-- WhatsApp, Push, NFC, Geolocalização, Chatbot:
-  - Manter rotas e UI.
-  - Remover side effects: `useGeofenceWatcher`, `use-push` subscribe automático, service worker push handlers.
-  - Mostrar banner "Em breve" nas páginas.
+2. **Leitor de QR (abrir câmera de verdade)**
+   - Adicionar `@zxing/browser` (funciona em iOS/Android/desktop, sem depender de Web NFC).
+   - Criar componente `QrScannerModal`:
+     - Botão "Abrir leitor" abre modal com `<video>` e inicia `BrowserMultiFormatReader.decodeFromVideoDevice`.
+     - Pedir permissão de câmera; mostrar erro amigável se negada.
+     - Ao ler um QR válido de cliente (`/card/{code}`), parar a câmera, fechar o modal e navegar para a página do cartão (ou abrir modal de adicionar pontos — manter simples: apenas navegar).
+     - Encerrar o stream ao fechar o modal para liberar a câmera.
 
-### 7. Estados vazios
-- Dashboards (`admin.dashboard`, `app.dashboard`, clientes, categorias, fidelidade, premios, qr-codes) iniciam sem mock data.
-- Usar `EmptyState` component com mensagens em PT-BR.
-- Remover importações de `mock-data.ts` / `admin-mock.ts` / `pwa-mock.ts` da UI; apagar arquivos se não restar uso.
+3. **Nova rota pública `/c/$code` — cadastro do cliente**
+   - Criar `src/routes/c.$code.tsx` (rota pública, sem auth, SSR ok).
+   - Server function pública (admin client) `enrollByStoreCode({ code, name, phone })`:
+     - Resolve `establishment_id` pelo `qr_codes.code` (type=STORE, enabled=true).
+     - Cria/recupera `wallet_cards` por telefone dentro do estabelecimento.
+     - Gera `qr_codes` tipo CUSTOMER vinculado ao card e devolve `card_id`.
+   - UI: formulário simples (nome + telefone) → ao enviar, redireciona para `/card/{card_id}`.
+   - Se já houver um `card_id` salvo em `localStorage` para esse code, pular o formulário e ir direto para `/card/{card_id}`.
 
-### 8. Performance
-- Confirmar `defaultPreload: "intent"` (já está).
-- Rotas pesadas via lazy automatic code-splitting (TanStack já faz). Verificar que componentes não estão exportados (quebra splitting).
-- Memoizar listas pesadas onde fizer sentido.
+4. **`/card/$id` (mínimo necessário para o cliente ver o cartão)**
+   - Trocar dados zerados por leitura real via server fn pública: `getCardSnapshot({ id })` retornando `points`, `cashback`, `visits`, nome do estabelecimento e `customer_qr_code`.
+   - Renderizar o QR do cliente (mesma lib `qrcode`) no lugar do ícone estático — esse é o QR que o caixa lê para somar pontos.
+   - Manter botões secundários (Wallet/PWA/Prêmios/Histórico) como UI somente (fora de escopo desta correção).
 
-### 9. Supabase
-- Validar conexão na boot: `getAuthSnapshot` cobre. Toast em erro.
-- Não engolir erros silenciosamente; trocar `throw new Error("Operação falhou")` genérico por mensagem com contexto curto onde apropriado para UX.
+## Detalhes técnicos
 
-### 10. MVP garantido
-Rotas que devem abrir sem erro:
-- `/`, `/admin/login`, `/app/login`
-- `/admin/dashboard`, `/admin/companies`, `/admin/plans`, `/admin/billing`, `/admin/settings`
-- `/app/dashboard`, `/app/clientes`, `/app/categorias`, `/app/fidelidade`, `/app/premios`, `/app/qr-codes`, `/app/configuracoes`
+- Dependências novas: `qrcode`, `@zxing/browser` (instalar via `bun add`).
+- Server fns ficam em `src/lib/qr.functions.ts` (autenticada: `getOrCreateStoreQr`) e em `src/lib/enrollment.functions.ts` (públicas: `enrollByStoreCode`, `getCardSnapshot`) — usando `supabaseAdmin` importado dentro do handler.
+- Validação com `zod` no `.inputValidator()`.
+- Logs `console.error` no servidor e mensagens genéricas para o cliente (mantém padrão atual do projeto).
+- Leitor: `BrowserMultiFormatReader` com `facingMode: "environment"`; cleanup em `useEffect` return.
+- Sem alterações de schema/migrations — as tabelas `qr_codes`, `wallet_cards`, `establishments` já existem.
 
-### 11. Teste final
-- Smoke test manual via preview: login admin, login estabelecimento, logout, refresh, navegação mobile/desktop.
-- Corrigir o que quebrar.
+## Fora de escopo
 
-### Detalhes técnicos
-- Arquivos a remover (provisório, confirmar antes): `src/lib/admin-mock.ts`, `src/lib/mock-data.ts`, `src/lib/pwa-mock.ts`, `src/routes/login.tsx` (se duplicar `index.tsx`).
-- Hooks a neutralizar: `src/lib/use-geofence.ts` (no-op), `src/lib/use-push.ts` (no auto-subscribe).
-- Server: ajustar `getAuthSnapshot` para inserir role padrão se ausente.
-- Nova rota: `src/routes/debug.auth.tsx`.
+- NFC, Apple/Google Wallet real, PWA install, histórico/prêmios funcionais.
+- Adicionar pontos pelo leitor (apenas leitura e navegação para o cartão).
+- Mudanças de design system.
 
-### Entregáveis
-- Código limpo, sem imports quebrados.
-- Auth previsível, redirecionamento correto.
-- Dashboards vazios com EmptyState.
-- Módulos pesados visuais-only.
-- Página de debug de auth.
-- Build passando.
+## Arquivos afetados
 
-### Fora do escopo
-- Qualquer feature nova (push real, geofence real, whatsapp, NFC, chatbot).
-- Mudança de design system.
-- Novas tabelas/migrations exceto se o fallback de role exigir (não exige, é só server-side insert).
+- editar: `src/routes/app.qr-codes.tsx`, `src/routes/card.$id.tsx`, `package.json`
+- criar: `src/routes/c.$code.tsx`, `src/components/loopin/QrScannerModal.tsx`, `src/lib/qr.functions.ts`, `src/lib/enrollment.functions.ts`

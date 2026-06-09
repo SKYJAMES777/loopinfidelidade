@@ -1,0 +1,115 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+export type EnrollResult = { cardId: string };
+
+export type CardSnapshot = {
+  cardId: string;
+  customerName: string;
+  establishmentName: string;
+  points: number;
+  cashback: number;
+  visits: number;
+  customerCode: string;
+};
+
+const enrollSchema = z.object({
+  code: z.string().min(2).max(80),
+  name: z.string().min(2).max(120),
+  phone: z.string().min(8).max(32),
+});
+
+export const enrollByStoreCode = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) => enrollSchema.parse(data))
+  .handler(async ({ data }): Promise<EnrollResult> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: storeQr, error: qrErr } = await supabaseAdmin
+      .from("qr_codes")
+      .select("establishment_id, enabled, type")
+      .eq("code", data.code)
+      .maybeSingle();
+    if (qrErr) { console.error("[enroll] qrErr", qrErr); throw new Error("Falha ao localizar o estabelecimento."); }
+    if (!storeQr || storeQr.type !== "STORE" || !storeQr.enabled) {
+      throw new Error("QR Code inválido ou desativado.");
+    }
+
+    const phone = data.phone.replace(/\D/g, "");
+
+    // Card existente pelo telefone neste establishment?
+    const { data: existing } = await supabaseAdmin
+      .from("wallet_cards")
+      .select("id")
+      .eq("establishment_id", storeQr.establishment_id)
+      .eq("customer_phone", phone)
+      .maybeSingle();
+
+    if (existing) return { cardId: existing.id };
+
+    const { data: card, error: cardErr } = await supabaseAdmin
+      .from("wallet_cards")
+      .insert({
+        establishment_id: storeQr.establishment_id,
+        customer_name: data.name,
+        customer_phone: phone,
+        points: 0,
+        enabled: true,
+      })
+      .select("id").single();
+    if (cardErr) { console.error("[enroll] cardErr", cardErr); throw new Error("Não foi possível criar seu cartão."); }
+
+    // QR Code do cliente
+    const customerCode = "c-" + card.id.replace(/-/g, "").slice(0, 12);
+    await supabaseAdmin.from("qr_codes").insert({
+      establishment_id: storeQr.establishment_id,
+      card_id: card.id,
+      type: "CUSTOMER",
+      code: customerCode,
+      enabled: true,
+    }).then(() => {}, (e) => console.error("[enroll] customerQr", e));
+
+    return { cardId: card.id };
+  });
+
+const snapSchema = z.object({ id: z.string().uuid() });
+
+export const getCardSnapshot = createServerFn({ method: "GET" })
+  .inputValidator((data: unknown) => snapSchema.parse(data))
+  .handler(async ({ data }): Promise<CardSnapshot> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: card, error } = await supabaseAdmin
+      .from("wallet_cards")
+      .select("id, customer_name, points, establishment_id, establishments(name)")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (error) { console.error("[snap] err", error); throw new Error("Falha ao carregar o cartão."); }
+    if (!card) throw new Error("Cartão não encontrado.");
+
+    const { data: txs } = await supabaseAdmin
+      .from("point_transactions")
+      .select("type, amount")
+      .eq("card_id", card.id);
+
+    const visits = (txs ?? []).filter((t) => t.type === "EARN" || t.type === "ADJUST").length;
+    const cashback = 0;
+
+    const { data: custQr } = await supabaseAdmin
+      .from("qr_codes")
+      .select("code")
+      .eq("card_id", card.id)
+      .eq("type", "CUSTOMER")
+      .maybeSingle();
+
+    const estName = (card as unknown as { establishments?: { name: string } }).establishments?.name ?? "";
+
+    return {
+      cardId: card.id,
+      customerName: card.customer_name,
+      establishmentName: estName,
+      points: card.points ?? 0,
+      cashback,
+      visits,
+      customerCode: custQr?.code ?? card.id,
+    };
+  });
