@@ -39,11 +39,15 @@ export const getOrCreateStoreQr = createServerFn({ method: "GET" })
       const { data: profile } = await supabaseAdmin
         .from("profiles").select("name").eq("id", userId).maybeSingle();
       const name = profile?.name || "Meu estabelecimento";
+      const baseSlug = slugify(name) + "-" + userId.replace(/-/g, "").slice(0, 8);
       const { data: created, error: createErr } = await supabaseAdmin
         .from("establishments")
-        .insert({ owner_id: userId, name, slug: slugify(name) + "-" + userId.slice(0, 6) })
+        .insert({ owner_id: userId, name, slug: baseSlug })
         .select("id, name, slug").single();
-      if (createErr) { console.error("[qr] createEst", createErr); throw new Error("Não foi possível criar o estabelecimento."); }
+      if (createErr) {
+        console.error("[qr] createEst", createErr);
+        throw new Error("Não foi possível criar o estabelecimento: " + createErr.message);
+      }
       est = created;
     }
 
@@ -57,13 +61,23 @@ export const getOrCreateStoreQr = createServerFn({ method: "GET" })
       .maybeSingle();
 
     if (!qr) {
-      const code = (est.slug || slugify(est.name)) + "-" + Math.random().toString(36).slice(2, 8);
-      const { data: createdQr, error: qrErr } = await supabaseAdmin
-        .from("qr_codes")
-        .insert({ establishment_id: est.id, type: "STORE", code, enabled: true })
-        .select("code").single();
-      if (qrErr) { console.error("[qr] createQr", qrErr); throw new Error("Não foi possível gerar o QR Code."); }
-      qr = createdQr;
+      // tenta até 5 vezes evitando colisão no índice único de qr_codes.code
+      let attempt = 0;
+      let lastErr: { message: string } | null = null;
+      while (attempt < 5 && !qr) {
+        const code = (est.slug || slugify(est.name)) + "-" + Math.random().toString(36).slice(2, 10);
+        const { data: createdQr, error: qrErr } = await supabaseAdmin
+          .from("qr_codes")
+          .insert({ establishment_id: est.id, type: "STORE", code, enabled: true })
+          .select("code").single();
+        if (!qrErr) { qr = createdQr; break; }
+        lastErr = qrErr;
+        attempt += 1;
+      }
+      if (!qr) {
+        console.error("[qr] createQr", lastErr);
+        throw new Error("Não foi possível gerar o QR Code: " + (lastErr?.message ?? "desconhecido"));
+      }
     }
 
     return {
