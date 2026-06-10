@@ -56,17 +56,27 @@ export const enrollByStoreCode = createServerFn({ method: "POST" })
         enabled: true,
       })
       .select("id").single();
-    if (cardErr) { console.error("[enroll] cardErr", cardErr); throw new Error("Não foi possível criar seu cartão."); }
+    if (cardErr) {
+      console.error("[enroll] cardErr", cardErr);
+      throw new Error("Não foi possível criar seu cartão: " + cardErr.message);
+    }
 
-    // QR Code do cliente
-    const customerCode = "c-" + card.id.replace(/-/g, "").slice(0, 12);
-    await supabaseAdmin.from("qr_codes").insert({
-      establishment_id: storeQr.establishment_id,
-      card_id: card.id,
-      type: "CUSTOMER",
-      code: customerCode,
-      enabled: true,
-    }).then(() => {}, (e) => console.error("[enroll] customerQr", e));
+    // QR Code do cliente — único por cartão, vinculado ao estabelecimento.
+    let attempt = 0;
+    while (attempt < 5) {
+      const suffix = Math.random().toString(36).slice(2, 6);
+      const customerCode = "c-" + card.id.replace(/-/g, "").slice(0, 12) + "-" + suffix;
+      const { error: qrErr } = await supabaseAdmin.from("qr_codes").insert({
+        establishment_id: storeQr.establishment_id,
+        card_id: card.id,
+        type: "CUSTOMER",
+        code: customerCode,
+        enabled: true,
+      });
+      if (!qrErr) break;
+      console.error("[enroll] customerQr attempt", attempt, qrErr);
+      attempt += 1;
+    }
 
     return { cardId: card.id };
   });

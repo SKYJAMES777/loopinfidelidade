@@ -19,6 +19,7 @@ function QrPage() {
   const fetchQr = useServerFn(getOrCreateStoreQr);
   const [data, setData] = useState<StoreQrSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const navigate = useNavigate();
@@ -26,7 +27,12 @@ function QrPage() {
   useEffect(() => {
     fetchQr()
       .then(setData)
-      .catch((e) => { console.error(e); toast.error("Falha ao carregar QR da loja."); })
+      .catch((e) => {
+        console.error(e);
+        const msg = e instanceof Error ? e.message : "Falha ao carregar QR da loja.";
+        setErrorMsg(msg);
+        toast.error(msg);
+      })
       .finally(() => setLoading(false));
   }, [fetchQr]);
 
@@ -88,7 +94,7 @@ function QrPage() {
               ) : data ? (
                 <canvas ref={canvasRef} className="w-full h-full" />
               ) : (
-                <p className="text-xs text-red-500">Falha ao carregar</p>
+                <p className="text-xs text-red-500 text-center px-3">{errorMsg ?? "Falha ao carregar"}</p>
               )}
             </div>
             <p className="text-center text-xs text-slate-500 mt-4 break-all">{data?.enrollUrl ?? "—"}</p>
