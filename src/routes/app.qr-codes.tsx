@@ -1,14 +1,14 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { QrCode, Download, Share2, Smartphone, UserPlus, X } from "lucide-react";
+import { QrCode, Download, Share2, Smartphone, UserPlus, X, Sparkles } from "lucide-react";
 import QRCode from "qrcode";
 import { toast } from "sonner";
 import { TopBar } from "@/components/loopin/TopBar";
 import { PageHeader } from "@/components/loopin/PageHeader";
 import { QrScannerModal } from "@/components/loopin/QrScannerModal";
 import { getOrCreateStoreQr, type StoreQrSnapshot } from "@/lib/qr.functions";
-import { enrollCustomerByOwner, type OwnerEnrollResult } from "@/lib/enrollment.functions";
+import { enrollCustomerByOwner, addPointsByCustomerCode, type OwnerEnrollResult, type AddPointsResult } from "@/lib/enrollment.functions";
 
 export const Route = createFileRoute("/app/qr-codes")({
   ssr: false,
@@ -19,11 +19,13 @@ export const Route = createFileRoute("/app/qr-codes")({
 function QrPage() {
   const fetchQr = useServerFn(getOrCreateStoreQr);
   const enroll = useServerFn(enrollCustomerByOwner);
+  const addPoints = useServerFn(addPointsByCustomerCode);
   const [data, setData] = useState<StoreQrSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [enrollOpen, setEnrollOpen] = useState(false);
+  const [scannedCode, setScannedCode] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const navigate = useNavigate();
 
@@ -66,9 +68,12 @@ function QrPage() {
   const onScanned = (text: string) => {
     setScannerOpen(false);
     try {
-      // Aceita URL completa ou apenas o id do cartão.
-      const match = text.match(/\/card\/([0-9a-f-]{36})/i);
-      if (match) { navigate({ to: "/card/$id", params: { id: match[1] } }); return; }
+      // 1. QR do cliente (formato "c-...") → abrir modal de transferir pontos
+      const customerMatch = text.match(/(c-[a-z0-9-]+)/i);
+      if (customerMatch) { setScannedCode(customerMatch[1]); return; }
+      // 2. URL com /card/<uuid>
+      const cardMatch = text.match(/\/card\/([0-9a-f-]{36})/i);
+      if (cardMatch) { navigate({ to: "/card/$id", params: { id: cardMatch[1] } }); return; }
       if (/^[0-9a-f-]{36}$/i.test(text)) { navigate({ to: "/card/$id", params: { id: text } }); return; }
       toast.error("QR Code não reconhecido.");
     } catch (e) { console.error(e); }
@@ -144,7 +149,72 @@ function QrPage() {
 
       <QrScannerModal open={scannerOpen} onClose={() => setScannerOpen(false)} onResult={onScanned} />
       <EnrollModal open={enrollOpen} onClose={() => setEnrollOpen(false)} enroll={enroll} />
+      <AddPointsScanModal code={scannedCode} onClose={() => setScannedCode(null)} addPoints={addPoints} />
     </>
+  );
+}
+
+function AddPointsScanModal({ code, onClose, addPoints }: {
+  code: string | null;
+  onClose: () => void;
+  addPoints: (args: { data: { customerCode: string; amount: number; note?: string } }) => Promise<AddPointsResult>;
+}) {
+  const [value, setValue] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (!code) return null;
+  const amount = Math.max(0, Math.floor(Number(value) || 0));
+
+  const close = () => { setValue(""); setNote(""); onClose(); };
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy || amount <= 0) return;
+    setBusy(true);
+    try {
+      const r = await addPoints({ data: { customerCode: code, amount, note: note.trim() || undefined } });
+      toast.success(`${r.amount} pts → ${r.customerName}`, { description: `Saldo: ${r.totalPoints} pts` });
+      close();
+    } catch (err) {
+      console.error(err);
+      toast.error(err instanceof Error ? err.message : "Falha ao transferir pontos.");
+    } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/80 grid place-items-center p-4" onClick={close}>
+      <div className="relative w-full max-w-md bg-space-900 rounded-3xl p-6 border border-white/10" onClick={(e) => e.stopPropagation()}>
+        <button onClick={close} className="absolute top-4 right-4 size-9 grid place-items-center rounded-full bg-white/5 hover:bg-white/10 text-white">
+          <X className="size-4" />
+        </button>
+        <div className="flex items-center gap-2 text-white font-semibold">
+          <Sparkles className="size-4 text-accent-orange" /> Transferir pontos
+        </div>
+        <p className="text-xs text-slate-400 mt-1 break-all">Cliente: {code}</p>
+        <form onSubmit={submit} className="space-y-4 mt-4">
+          <div className="space-y-1.5">
+            <label className="text-xs text-slate-400">Pontos a creditar</label>
+            <input
+              autoFocus value={value} onChange={(e) => setValue(e.target.value)}
+              type="number" inputMode="numeric" min={1} required
+              className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-2xl font-bold text-white text-center outline-none focus:border-accent-blue/60"
+              placeholder="0"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs text-slate-400">Observação (opcional)</label>
+            <input
+              value={note} onChange={(e) => setNote(e.target.value)} maxLength={120}
+              className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white outline-none focus:border-accent-blue/60"
+              placeholder="Ex: Compra balcão"
+            />
+          </div>
+          <button type="submit" disabled={busy || amount <= 0} className="w-full py-3 rounded-xl bg-white text-space-950 text-sm font-semibold hover:bg-slate-200 transition disabled:opacity-50">
+            {busy ? "Transferindo…" : `Confirmar +${amount} pts`}
+          </button>
+        </form>
+      </div>
+    </div>
   );
 }
 
