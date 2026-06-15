@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export type EnrollResult = { cardId: string };
 
@@ -122,4 +123,89 @@ export const getCardSnapshot = createServerFn({ method: "GET" })
       visits,
       customerCode: custQr?.code ?? card.id,
     };
+  });
+
+const ownerEnrollSchema = z.object({
+  name: z.string().min(2).max(120),
+  phone: z.string().min(8).max(32),
+});
+
+export type OwnerEnrollResult = {
+  cardId: string;
+  customerCode: string;
+  customerName: string;
+};
+
+export const enrollCustomerByOwner = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => ownerEnrollSchema.parse(data))
+  .handler(async ({ data, context }): Promise<OwnerEnrollResult> => {
+    const { userId } = context;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: est, error: estErr } = await supabaseAdmin
+      .from("establishments")
+      .select("id")
+      .eq("owner_id", userId)
+      .maybeSingle();
+    if (estErr) throw new Error("Falha ao localizar estabelecimento: " + estErr.message);
+    if (!est) throw new Error("Crie o QR da loja antes de cadastrar clientes.");
+
+    const phone = data.phone.replace(/\D/g, "");
+
+    const { data: existing } = await supabaseAdmin
+      .from("wallet_cards")
+      .select("id")
+      .eq("establishment_id", est.id)
+      .eq("customer_phone", phone)
+      .maybeSingle();
+
+    let cardId: string;
+    if (existing) {
+      cardId = existing.id;
+    } else {
+      const { data: card, error: cardErr } = await supabaseAdmin
+        .from("wallet_cards")
+        .insert({
+          establishment_id: est.id,
+          customer_name: data.name,
+          customer_phone: phone,
+          points: 0,
+          enabled: true,
+        })
+        .select("id").single();
+      if (cardErr) throw new Error("Não foi possível criar o cartão: " + cardErr.message);
+      cardId = card.id;
+    }
+
+    // Garante QR Code do cliente.
+    const { data: existingQr } = await supabaseAdmin
+      .from("qr_codes")
+      .select("code")
+      .eq("card_id", cardId)
+      .eq("type", "CUSTOMER")
+      .maybeSingle();
+
+    let customerCode = existingQr?.code ?? "";
+    if (!customerCode) {
+      let attempt = 0;
+      let lastErr: { message: string } | null = null;
+      while (attempt < 5 && !customerCode) {
+        const suffix = Math.random().toString(36).slice(2, 6);
+        const code = "c-" + cardId.replace(/-/g, "").slice(0, 12) + "-" + suffix;
+        const { error: qrErr } = await supabaseAdmin.from("qr_codes").insert({
+          establishment_id: est.id,
+          card_id: cardId,
+          type: "CUSTOMER",
+          code,
+          enabled: true,
+        });
+        if (!qrErr) { customerCode = code; break; }
+        lastErr = qrErr;
+        attempt += 1;
+      }
+      if (!customerCode) throw new Error("Não foi possível gerar o QR Code do cliente: " + (lastErr?.message ?? "desconhecido"));
+    }
+
+    return { cardId, customerCode, customerName: data.name };
   });
