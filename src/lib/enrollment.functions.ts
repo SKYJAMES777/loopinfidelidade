@@ -209,3 +209,65 @@ export const enrollCustomerByOwner = createServerFn({ method: "POST" })
 
     return { cardId, customerCode, customerName: data.name };
   });
+
+const addPointsSchema = z.object({
+  customerCode: z.string().min(2).max(120),
+  amount: z.number().int().positive().max(100000),
+  note: z.string().max(280).optional(),
+});
+
+export type AddPointsResult = {
+  cardId: string;
+  customerName: string;
+  amount: number;
+  totalPoints: number;
+};
+
+export const addPointsByCustomerCode = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => addPointsSchema.parse(data))
+  .handler(async ({ data, context }): Promise<AddPointsResult> => {
+    const { userId } = context;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: est, error: estErr } = await supabaseAdmin
+      .from("establishments").select("id").eq("owner_id", userId).maybeSingle();
+    if (estErr || !est) throw new Error("Estabelecimento não encontrado.");
+
+    const { data: qr, error: qrErr } = await supabaseAdmin
+      .from("qr_codes")
+      .select("card_id, establishment_id, type, enabled")
+      .eq("code", data.customerCode)
+      .maybeSingle();
+    if (qrErr) throw new Error("Falha ao localizar QR: " + qrErr.message);
+    if (!qr || qr.type !== "CUSTOMER" || !qr.enabled || !qr.card_id) {
+      throw new Error("QR Code do cliente inválido.");
+    }
+    if (qr.establishment_id !== est.id) {
+      throw new Error("Este cartão pertence a outro estabelecimento.");
+    }
+
+    const { data: card, error: cardErr } = await supabaseAdmin
+      .from("wallet_cards")
+      .select("id, customer_name, points")
+      .eq("id", qr.card_id)
+      .maybeSingle();
+    if (cardErr || !card) throw new Error("Cartão não encontrado.");
+
+    const { error: txErr } = await supabaseAdmin.from("point_transactions").insert({
+      card_id: card.id,
+      establishment_id: est.id,
+      amount: data.amount,
+      type: "EARN",
+      note: data.note ?? null,
+      created_by: userId,
+    });
+    if (txErr) throw new Error("Falha ao registrar pontos: " + txErr.message);
+
+    const newTotal = (card.points ?? 0) + data.amount;
+    const { error: updErr } = await supabaseAdmin
+      .from("wallet_cards").update({ points: newTotal }).eq("id", card.id);
+    if (updErr) throw new Error("Falha ao atualizar saldo: " + updErr.message);
+
+    return { cardId: card.id, customerName: card.customer_name, amount: data.amount, totalPoints: newTotal };
+  });
