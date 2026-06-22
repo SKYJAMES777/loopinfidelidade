@@ -223,6 +223,56 @@ export type AddPointsResult = {
   totalPoints: number;
 };
 
+export type CustomerRow = {
+  id: string;
+  name: string;
+  phone: string | null;
+  points: number;
+  visits: number;
+  createdAt: string;
+};
+
+export const listMyCustomers = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<CustomerRow[]> => {
+    const { userId } = context;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: est } = await supabaseAdmin
+      .from("establishments").select("id").eq("owner_id", userId).maybeSingle();
+    if (!est) return [];
+
+    const { data: cards, error } = await supabaseAdmin
+      .from("wallet_cards")
+      .select("id, customer_name, customer_phone, points, created_at")
+      .eq("establishment_id", est.id)
+      .order("created_at", { ascending: false });
+    if (error) { console.error("[listMyCustomers]", error); throw new Error("Falha ao carregar clientes."); }
+
+    const ids = (cards ?? []).map((c) => c.id);
+    const visitsByCard = new Map<string, number>();
+    if (ids.length) {
+      const { data: txs } = await supabaseAdmin
+        .from("point_transactions")
+        .select("card_id, type")
+        .in("card_id", ids);
+      for (const t of txs ?? []) {
+        if (t.type === "EARN" || t.type === "ADJUST") {
+          visitsByCard.set(t.card_id, (visitsByCard.get(t.card_id) ?? 0) + 1);
+        }
+      }
+    }
+
+    return (cards ?? []).map((c) => ({
+      id: c.id,
+      name: c.customer_name,
+      phone: c.customer_phone,
+      points: c.points ?? 0,
+      visits: visitsByCard.get(c.id) ?? 0,
+      createdAt: c.created_at,
+    }));
+  });
+
 export const addPointsByCustomerCode = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => addPointsSchema.parse(data))
