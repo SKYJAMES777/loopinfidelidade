@@ -258,6 +258,7 @@ function Landing() {
               </div>
               <Link
                 to="/app/login"
+                search={{ plan: p.name }}
                 className={
                   "mt-6 w-full inline-flex justify-center items-center gap-2 py-3 rounded-full text-sm font-semibold transition " +
                   (p.popular
