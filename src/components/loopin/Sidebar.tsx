@@ -1,8 +1,8 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import {
-  LayoutDashboard, Users, Wallet, QrCode, Megaphone, BellRing,
-  MessageCircle, Bot, Sparkles, Tag, Gift, BarChart3, Settings, Palette, Smartphone,
-  Menu, X, LogOut, Radar,
+  LayoutDashboard, Users, Wallet, QrCode, Megaphone,
+  MessageCircle, Sparkles, Tag, Gift, BarChart3, Settings, Palette, Smartphone,
+  Menu, X, LogOut,
 } from "lucide-react";
 import { Logo } from "./Logo";
 import { cn } from "@/lib/utils";
@@ -31,10 +31,7 @@ const nav = [
   ]},
   { group: "Marketing", items: [
     { to: "/app/campanhas", label: "Campanhas", icon: Megaphone },
-    { to: "/app/push", label: "Push Notifications", icon: BellRing },
-    { to: "/app/geocerca", label: "Geocerca", icon: Radar },
     { to: "/app/whatsapp", label: "WhatsApp CRM", icon: MessageCircle },
-    { to: "/app/chatbot", label: "Chatbot", icon: Bot },
   ]},
   { group: "Gestão", items: [
     { to: "/app/fidelidade", label: "Fidelidade", icon: Sparkles },
