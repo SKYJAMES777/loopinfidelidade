@@ -225,23 +225,31 @@ export const reactivateMySubscription = createServerFn({ method: "POST" })
 export const getPlanUsage = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<{ used: number; limit: number; plan_id: string | null }> => {
-    const [{ data: sub }, { count }] = await Promise.all([
-      context.supabase
-        .from("subscriptions")
-        .select("plan_id, plan:plans(card_limit)")
-        .eq("user_id", context.userId)
-        .maybeSingle(),
-      context.supabase
+    const { data: sub } = await context.supabase
+      .from("subscriptions")
+      .select("plan_id, plan:plans(card_limit)")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+
+    const { data: ests } = await context.supabase
+      .from("establishments")
+      .select("id")
+      .eq("owner_id", context.userId);
+    const estIds = (ests ?? []).map((e) => e.id);
+
+    let used = 0;
+    if (estIds.length > 0) {
+      const { count } = await context.supabase
         .from("wallet_cards")
         .select("id", { count: "exact", head: true })
-        .eq("owner_id", context.userId)
-        .returns<{ id: string }[]>(),
-    ]);
+        .in("establishment_id", estIds);
+      used = count ?? 0;
+    }
 
     const limit =
       (sub as unknown as { plan?: { card_limit?: number } } | null)?.plan?.card_limit ?? 0;
     return {
-      used: count ?? 0,
+      used,
       limit,
       plan_id: (sub as { plan_id?: string } | null)?.plan_id ?? null,
     };
