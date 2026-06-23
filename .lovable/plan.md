@@ -1,63 +1,130 @@
-# Corrigir QR Codes e cadastro do cliente
+# Loopin — Plano de Atualização Geral (MVP)
 
-## Diagnóstico
+Objetivo: entregar um MVP estável, profissional e escalável, sem adicionar complexidade desnecessária. Tudo será feito em fases curtas, validando estabilidade antes de avançar.
 
-A rota `src/routes/app.qr-codes.tsx` é hoje **puro mockup**:
+---
 
-- O "QR da loja" é apenas um ícone `<QrCode />` do lucide — não há QR real, nem URL real (texto fixo `loopin.app/c/cafe-estelar`).
-- O botão **"Abrir leitor"** não tem `onClick` — por isso a câmera nunca abre.
-- A rota pública `src/routes/card/$id.tsx` é estática: mostra "0 pontos / R$ 0,00 / 0 visitas" e **não cadastra o cliente** nem consulta o banco.
-- Não existe nenhuma página de cadastro do cliente acionada pelo QR da loja.
+## Princípios
 
-Resultado: o estabelecimento não consegue exibir um QR útil, o leitor não abre a câmera, e o cliente que escaneia o QR cai numa landing estática sem se cadastrar.
+- Preservar arquitetura atual (TanStack Start + Lovable Cloud + multi-tenant por `owner_id`).
+- Desativar (não remover) módulos complexos: IA, Chatbot, NFC, Geolocalização, Push automático. Manter só shell visual.
+- Nada de dados fictícios — dashboards começam zerados.
+- Sem gateway de pagamento nesta fase (apenas UI + estado de assinatura no banco).
+- WhatsApp via Evolution API permanece **pausado** conforme pedido anterior; entra apenas na Fase 5.
 
-## Escopo do plano (apenas estabilizar essa rota)
+---
 
-1. **QR da loja (gerar de verdade)**
-   - Carregar o `establishment` do usuário logado via server function (`requireSupabaseAuth` + tabela `establishments` por `owner_id`).
-   - Garantir um registro em `qr_codes` do tipo `STORE` (criar se não existir) e usar `code` como slug.
-   - Construir a URL pública: `https://loopinfidelidade.lovable.app/c/{code}`.
-   - Renderizar o QR usando a lib `qrcode` (canvas) — adicionar dependência.
-   - Implementar **Baixar** (download do PNG do canvas) e **Compartilhar** (`navigator.share` com fallback de copiar link).
+## Fase 1 — Estabilização da base (login, navegação, multi-tenant)
 
-2. **Leitor de QR (abrir câmera de verdade)**
-   - Adicionar `@zxing/browser` (funciona em iOS/Android/desktop, sem depender de Web NFC).
-   - Criar componente `QrScannerModal`:
-     - Botão "Abrir leitor" abre modal com `<video>` e inicia `BrowserMultiFormatReader.decodeFromVideoDevice`.
-     - Pedir permissão de câmera; mostrar erro amigável se negada.
-     - Ao ler um QR válido de cliente (`/card/{code}`), parar a câmera, fechar o modal e navegar para a página do cartão (ou abrir modal de adicionar pontos — manter simples: apenas navegar).
-     - Encerrar o stream ao fechar o modal para liberar a câmera.
+Itens 6, 7, 18, 22, 23 do brief.
 
-3. **Nova rota pública `/c/$code` — cadastro do cliente**
-   - Criar `src/routes/c.$code.tsx` (rota pública, sem auth, SSR ok).
-   - Server function pública (admin client) `enrollByStoreCode({ code, name, phone })`:
-     - Resolve `establishment_id` pelo `qr_codes.code` (type=STORE, enabled=true).
-     - Cria/recupera `wallet_cards` por telefone dentro do estabelecimento.
-     - Gera `qr_codes` tipo CUSTOMER vinculado ao card e devolve `card_id`.
-   - UI: formulário simples (nome + telefone) → ao enviar, redireciona para `/card/{card_id}`.
-   - Se já houver um `card_id` salvo em `localStorage` para esse code, pular o formulário e ir direto para `/card/{card_id}`.
+1. Auditar e consertar fluxo de login:
+   - `/admin/login` (Super Admin) e `/app/login` (Estabelecimento). Sem login para cliente final.
+   - Garantir redirects corretos por role e contas desabilitadas.
+2. Garantir RLS em todas as tabelas (`establishments`, `wallet_cards`, `point_transactions`, `qr_codes`, `profiles`, `user_roles`) com `owner_id = auth.uid()` ou função `is_establishment_owner`.
+3. Rodar `supabase--linter` e corrigir GRANTs/policies faltando.
+4. Remover/ocultar rotas de módulos desativados do Sidebar:
+   - `app.chatbot`, `app.geocerca`, `app.push` → ocultar do menu, manter arquivos como stub "Em breve".
+5. Limpar mocks que populam dashboards (`mock-data.ts`, `admin-mock.ts`) — substituir por consultas reais que retornam zero quando não há dados.
 
-4. **`/card/$id` (mínimo necessário para o cliente ver o cartão)**
-   - Trocar dados zerados por leitura real via server fn pública: `getCardSnapshot({ id })` retornando `points`, `cashback`, `visits`, nome do estabelecimento e `customer_qr_code`.
-   - Renderizar o QR do cliente (mesma lib `qrcode`) no lugar do ícone estático — esse é o QR que o caixa lê para somar pontos.
-   - Manter botões secundários (Wallet/PWA/Prêmios/Histórico) como UI somente (fora de escopo desta correção).
+Critério de pronto: login estável nos dois painéis, navegação sem rotas quebradas, nenhuma fuga de dados entre tenants em testes manuais.
+
+---
+
+## Fase 2 — Planos, assinaturas e billing (sem gateway)
+
+Itens 1, 2, 3, 4, 5.
+
+1. Migração no banco:
+   - Tabela `plans` (nome, limite_clientes, preço, ativo).
+   - Tabela `subscriptions` (establishment_id, plan_id, status: `trial|active|past_due|canceled`, current_period_end, next_billing_at).
+   - Tabela `invoices` (subscription_id, valor, status, método: `pix|card|boleto`, paid_at).
+   - GRANTs + RLS por `owner_id`.
+   - Seed dos 6 planos (200/500/1k/3k/5k/10k).
+2. Página pública `/planos` moderna (Stripe-like).
+3. Fluxo de auto-cadastro do estabelecimento:
+   - `/app/signup` → escolha de plano → tela de checkout mock (PIX/cartão/boleto) → ativa assinatura → libera painel.
+4. Tela `app.assinatura`: plano atual, status, próxima cobrança, histórico, mudar plano, cancelar, reativar.
+5. Upgrade automático: server fn `checkPlanLimit` chamada ao criar cliente; ao bater limite, modal "Você atingiu o limite. Fazer upgrade?" — não bloqueia, apenas avisa e permite trocar plano.
+
+Critério de pronto: criar conta nova, escolher plano, "pagar" (mock), entrar no painel já com assinatura ativa.
+
+---
+
+## Fase 3 — Núcleo operacional do estabelecimento
+
+Itens 10, 11, 12, 13, 14, 15, 16, 20.
+
+1. **CRM (`app.clientes`)** — campos completos (nome, telefone, WhatsApp, email, nascimento, categoria, pontos, cashback, data cadastro). Busca, filtros, export CSV/Excel.
+2. **Fidelidade (`app.fidelidade`)** — regra de pontos e cashback (form simples salvo em `establishments.loyalty_config` JSON).
+3. **Recompensas (`app.premios`)** — CRUD ilimitado (nome, descrição, imagem, pontos).
+4. **QR Codes (`app.qr-codes`)**:
+   - QR da Loja → link público `/c/$code` (cadastro do cliente, gera cartão).
+   - QR do Cliente → impresso no cartão; estabelecimento escaneia para adicionar pontos.
+5. **Scanner de câmera** — revisar `QrScannerModal`:
+   - Pedir permissão; em negação mostrar "É necessário permitir acesso à câmera" + "Tentar novamente".
+   - Suporte Android/iOS/Chrome/Safari (`getUserMedia` + fallback `BarcodeDetector`).
+   - Após leitura: exibir nome, pontos, cashback, categoria + botão "Adicionar Pontos".
+6. **Wallet/PWA do cliente final** — múltiplos cartões num só app; cada estabelecimento só vê o seu.
+7. **Personalização do cartão** (`app.personalizar`) — logo, banner, nome, fundo, cores, slogan, com preview ao vivo.
+8. **Dashboard do estabelecimento** — KPIs reais zerados: clientes cadastrados/ativos, pontos distribuídos, cashback, campanhas enviadas, conversões.
+
+Critério de pronto: fluxo completo cliente escaneia QR da loja → cadastra → recebe cartão → estabelecimento escaneia QR do cliente → adiciona pontos → dashboard reflete.
+
+---
+
+## Fase 4 — Super Admin total
+
+Itens 17, 21, 22.
+
+1. `/admin/establishments`: lista com empresa, responsável, plano, clientes usados, status, cadastro.
+2. Ações: criar, editar, bloquear, reativar, excluir, alterar plano/limite, resetar senha, trocar email, ver assinatura/pagamentos, suspender.
+3. Personalização remota de qualquer estabelecimento (logo, banner, cores, slogan, pontos, cashback, categorias, recompensas).
+4. Dashboard individual por estabelecimento (drilldown).
+5. **"Entrar como estabelecimento"** — server fn que mina sessão temporária (impersonation via JWT custom claim ou troca de sessão admin); banner "Modo Administrador Ativo" + botão de retorno.
+6. Dashboard Super Admin: estabelecimentos, assinaturas, MRR, ARR, crescimento, distribuição de planos. Zerado.
+
+Critério de pronto: super admin opera tudo sem precisar de SQL.
+
+---
+
+## Fase 5 — WhatsApp simplificado (Evolution API)
+
+Item 9. Retoma a etapa pausada.
+
+1. Pedir secrets `EVOLUTION_API_URL` e `EVOLUTION_API_KEY`.
+2. Tabelas: `whatsapp_instances`, `whatsapp_messages` (sem conversa/caixa).
+3. Conectar instância via QR Code do Evolution.
+4. Envio individual (botão no CRM), por categoria (pizza/café/academia/hambúrguer/estética), em massa.
+5. Templates: boas-vindas, promoção, cashback, pontos, inativo, aniversário.
+6. Histórico: data, cliente, mensagem, status. Sem chatbot/IA/caixa de conversa.
+
+---
+
+## Fase 6 — Polimento de interface
+
+Item 19. Refinar tema (azul espacial, laranja vibrante, verde neon), espaçamento e componentes inspirados em Stripe/Shopify/Hubspot/Linear. Responsividade mobile rigorosa. Landing page revisada.
+
+---
 
 ## Detalhes técnicos
 
-- Dependências novas: `qrcode`, `@zxing/browser` (instalar via `bun add`).
-- Server fns ficam em `src/lib/qr.functions.ts` (autenticada: `getOrCreateStoreQr`) e em `src/lib/enrollment.functions.ts` (públicas: `enrollByStoreCode`, `getCardSnapshot`) — usando `supabaseAdmin` importado dentro do handler.
-- Validação com `zod` no `.inputValidator()`.
-- Logs `console.error` no servidor e mensagens genéricas para o cliente (mantém padrão atual do projeto).
-- Leitor: `BrowserMultiFormatReader` com `facingMode: "environment"`; cleanup em `useEffect` return.
-- Sem alterações de schema/migrations — as tabelas `qr_codes`, `wallet_cards`, `establishments` já existem.
+- Server fns em `src/lib/*.functions.ts` com `requireSupabaseAuth`; admin via `supabaseAdmin` carregado dentro do handler.
+- Migrations Supabase com `GRANT` + `RLS` + `policies` na mesma migration.
+- `useServerFn` + TanStack Query nas leituras.
+- Nada de localStorage para roles.
+- Multi-tenant: toda query filtra por `establishment_id` via RLS, nunca via client.
 
-## Fora de escopo
+---
 
-- NFC, Apple/Google Wallet real, PWA install, histórico/prêmios funcionais.
-- Adicionar pontos pelo leitor (apenas leitura e navegação para o cartão).
-- Mudanças de design system.
+## O que NÃO entra agora
 
-## Arquivos afetados
+- Gateway real de pagamento (Stripe/Paddle) — apenas UI mock.
+- IA, Chatbot, NFC, Geolocalização, Push automático — desativados.
+- App nativo — só PWA.
 
-- editar: `src/routes/app.qr-codes.tsx`, `src/routes/card.$id.tsx`, `package.json`
-- criar: `src/routes/c.$code.tsx`, `src/components/loopin/QrScannerModal.tsx`, `src/lib/qr.functions.ts`, `src/lib/enrollment.functions.ts`
+---
+
+## Próximo passo
+
+Aprovar este plano para começar pela **Fase 1 (estabilização)**. Cada fase será entregue e validada antes da próxima — assim evitamos regressões e mantemos o sistema sempre utilizável.
