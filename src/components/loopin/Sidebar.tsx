@@ -2,7 +2,7 @@ import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import {
   LayoutDashboard, Users, Wallet, QrCode, Megaphone,
   MessageCircle, Sparkles, Tag, Gift, BarChart3, Settings, Palette, Smartphone,
-  Menu, X, LogOut,
+  Menu, X, LogOut, CreditCard,
 } from "lucide-react";
 import { Logo } from "./Logo";
 import { cn } from "@/lib/utils";
@@ -38,6 +38,7 @@ const nav = [
     { to: "/app/categorias", label: "Categorias", icon: Tag },
     { to: "/app/premios", label: "Prêmios", icon: Gift },
     { to: "/app/relatorios", label: "Relatórios", icon: BarChart3 },
+    { to: "/app/assinatura", label: "Assinatura", icon: CreditCard },
     { to: "/app/configuracoes", label: "Configurações", icon: Settings },
   ]},
 ] as const;

@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as PwaRouteImport } from './routes/pwa'
+import { Route as PlanosRouteImport } from './routes/planos'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as AdminRouteImport } from './routes/admin'
@@ -38,9 +39,11 @@ import { Route as AppFidelidadeRouteImport } from './routes/app.fidelidade'
 import { Route as AppDashboardRouteImport } from './routes/app.dashboard'
 import { Route as AppConfiguracoesRouteImport } from './routes/app.configuracoes'
 import { Route as AppClientesRouteImport } from './routes/app.clientes'
+import { Route as AppCheckoutRouteImport } from './routes/app.checkout'
 import { Route as AppChatbotRouteImport } from './routes/app.chatbot'
 import { Route as AppCategoriasRouteImport } from './routes/app.categorias'
 import { Route as AppCampanhasRouteImport } from './routes/app.campanhas'
+import { Route as AppAssinaturaRouteImport } from './routes/app.assinatura'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminPlansRouteImport } from './routes/admin.plans'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
@@ -56,6 +59,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const PwaRoute = PwaRouteImport.update({
   id: '/pwa',
   path: '/pwa',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlanosRoute = PlanosRouteImport.update({
+  id: '/planos',
+  path: '/planos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -193,6 +201,11 @@ const AppClientesRoute = AppClientesRouteImport.update({
   path: '/clientes',
   getParentRoute: () => AppRoute,
 } as any)
+const AppCheckoutRoute = AppCheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppChatbotRoute = AppChatbotRouteImport.update({
   id: '/chatbot',
   path: '/chatbot',
@@ -206,6 +219,11 @@ const AppCategoriasRoute = AppCategoriasRouteImport.update({
 const AppCampanhasRoute = AppCampanhasRouteImport.update({
   id: '/campanhas',
   path: '/campanhas',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAssinaturaRoute = AppAssinaturaRouteImport.update({
+  id: '/assinatura',
+  path: '/assinatura',
   getParentRoute: () => AppRoute,
 } as any)
 const AdminSettingsRoute = AdminSettingsRouteImport.update({
@@ -244,6 +262,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteWithChildren
   '/app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
+  '/planos': typeof PlanosRoute
   '/pwa': typeof PwaRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
   '/admin/billing': typeof AdminBillingRoute
@@ -252,9 +271,11 @@ export interface FileRoutesByFullPath {
   '/admin/login': typeof AdminLoginRoute
   '/admin/plans': typeof AdminPlansRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/app/assinatura': typeof AppAssinaturaRoute
   '/app/campanhas': typeof AppCampanhasRoute
   '/app/categorias': typeof AppCategoriasRoute
   '/app/chatbot': typeof AppChatbotRoute
+  '/app/checkout': typeof AppCheckoutRoute
   '/app/clientes': typeof AppClientesRoute
   '/app/configuracoes': typeof AppConfiguracoesRoute
   '/app/dashboard': typeof AppDashboardRoute
@@ -282,6 +303,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/planos': typeof PlanosRoute
   '/reset-password': typeof ResetPasswordRoute
   '/admin/billing': typeof AdminBillingRoute
   '/admin/companies': typeof AdminCompaniesRoute
@@ -289,9 +311,11 @@ export interface FileRoutesByTo {
   '/admin/login': typeof AdminLoginRoute
   '/admin/plans': typeof AdminPlansRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/app/assinatura': typeof AppAssinaturaRoute
   '/app/campanhas': typeof AppCampanhasRoute
   '/app/categorias': typeof AppCategoriasRoute
   '/app/chatbot': typeof AppChatbotRoute
+  '/app/checkout': typeof AppCheckoutRoute
   '/app/clientes': typeof AppClientesRoute
   '/app/configuracoes': typeof AppConfiguracoesRoute
   '/app/dashboard': typeof AppDashboardRoute
@@ -322,6 +346,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
+  '/planos': typeof PlanosRoute
   '/pwa': typeof PwaRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
   '/admin/billing': typeof AdminBillingRoute
@@ -330,9 +355,11 @@ export interface FileRoutesById {
   '/admin/login': typeof AdminLoginRoute
   '/admin/plans': typeof AdminPlansRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/app/assinatura': typeof AppAssinaturaRoute
   '/app/campanhas': typeof AppCampanhasRoute
   '/app/categorias': typeof AppCategoriasRoute
   '/app/chatbot': typeof AppChatbotRoute
+  '/app/checkout': typeof AppCheckoutRoute
   '/app/clientes': typeof AppClientesRoute
   '/app/configuracoes': typeof AppConfiguracoesRoute
   '/app/dashboard': typeof AppDashboardRoute
@@ -364,6 +391,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/login'
+    | '/planos'
     | '/pwa'
     | '/reset-password'
     | '/admin/billing'
@@ -372,9 +400,11 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/admin/plans'
     | '/admin/settings'
+    | '/app/assinatura'
     | '/app/campanhas'
     | '/app/categorias'
     | '/app/chatbot'
+    | '/app/checkout'
     | '/app/clientes'
     | '/app/configuracoes'
     | '/app/dashboard'
@@ -402,6 +432,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/login'
+    | '/planos'
     | '/reset-password'
     | '/admin/billing'
     | '/admin/companies'
@@ -409,9 +440,11 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/admin/plans'
     | '/admin/settings'
+    | '/app/assinatura'
     | '/app/campanhas'
     | '/app/categorias'
     | '/app/chatbot'
+    | '/app/checkout'
     | '/app/clientes'
     | '/app/configuracoes'
     | '/app/dashboard'
@@ -441,6 +474,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/login'
+    | '/planos'
     | '/pwa'
     | '/reset-password'
     | '/admin/billing'
@@ -449,9 +483,11 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/admin/plans'
     | '/admin/settings'
+    | '/app/assinatura'
     | '/app/campanhas'
     | '/app/categorias'
     | '/app/chatbot'
+    | '/app/checkout'
     | '/app/clientes'
     | '/app/configuracoes'
     | '/app/dashboard'
@@ -482,6 +518,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
+  PlanosRoute: typeof PlanosRoute
   PwaRoute: typeof PwaRouteWithChildren
   ResetPasswordRoute: typeof ResetPasswordRoute
   CCodeRoute: typeof CCodeRoute
@@ -503,6 +540,13 @@ declare module '@tanstack/react-router' {
       path: '/pwa'
       fullPath: '/pwa'
       preLoaderRoute: typeof PwaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/planos': {
+      id: '/planos'
+      path: '/planos'
+      fullPath: '/planos'
+      preLoaderRoute: typeof PlanosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -694,6 +738,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppClientesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/checkout': {
+      id: '/app/checkout'
+      path: '/checkout'
+      fullPath: '/app/checkout'
+      preLoaderRoute: typeof AppCheckoutRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/chatbot': {
       id: '/app/chatbot'
       path: '/chatbot'
@@ -713,6 +764,13 @@ declare module '@tanstack/react-router' {
       path: '/campanhas'
       fullPath: '/app/campanhas'
       preLoaderRoute: typeof AppCampanhasRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/assinatura': {
+      id: '/app/assinatura'
+      path: '/assinatura'
+      fullPath: '/app/assinatura'
+      preLoaderRoute: typeof AppAssinaturaRouteImport
       parentRoute: typeof AppRoute
     }
     '/admin/settings': {
@@ -783,9 +841,11 @@ const AdminRouteChildren: AdminRouteChildren = {
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface AppRouteChildren {
+  AppAssinaturaRoute: typeof AppAssinaturaRoute
   AppCampanhasRoute: typeof AppCampanhasRoute
   AppCategoriasRoute: typeof AppCategoriasRoute
   AppChatbotRoute: typeof AppChatbotRoute
+  AppCheckoutRoute: typeof AppCheckoutRoute
   AppClientesRoute: typeof AppClientesRoute
   AppConfiguracoesRoute: typeof AppConfiguracoesRoute
   AppDashboardRoute: typeof AppDashboardRoute
@@ -804,9 +864,11 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAssinaturaRoute: AppAssinaturaRoute,
   AppCampanhasRoute: AppCampanhasRoute,
   AppCategoriasRoute: AppCategoriasRoute,
   AppChatbotRoute: AppChatbotRoute,
+  AppCheckoutRoute: AppCheckoutRoute,
   AppClientesRoute: AppClientesRoute,
   AppConfiguracoesRoute: AppConfiguracoesRoute,
   AppDashboardRoute: AppDashboardRoute,
@@ -847,6 +909,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
+  PlanosRoute: PlanosRoute,
   PwaRoute: PwaRouteWithChildren,
   ResetPasswordRoute: ResetPasswordRoute,
   CCodeRoute: CCodeRoute,
