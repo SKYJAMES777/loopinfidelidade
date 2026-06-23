@@ -11,7 +11,7 @@ export const Route = createFileRoute("/planos")({
   head: () => ({
     meta: [
       { title: "Planos — Loopin" },
-      { name: "description", content: "Escolha um plano Loopin e ative sua fidelização em minutos. PIX, cartão ou boleto." },
+      { name: "description", content: "Escolha um plano Loopin e ative sua fidelização em minutos. PIX ou cartão de crédito." },
       { property: "og:title", content: "Planos Loopin" },
       { property: "og:description", content: "Do Starter ao Enterprise — assine em minutos e comece a fidelizar." },
     ],
@@ -86,7 +86,7 @@ function PlansPage() {
         )}
 
         <p className="text-center text-xs text-slate-500 mt-10">
-          Pagamentos aceitos: PIX · Cartão de crédito · Boleto bancário.
+          Pagamentos aceitos: PIX · Cartão de crédito.
         </p>
       </section>
 

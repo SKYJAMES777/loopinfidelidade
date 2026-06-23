@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { z } from "zod";
-import { ArrowLeft, ArrowRight, CreditCard, QrCode, FileText, Loader2, Check } from "lucide-react";
+import { ArrowLeft, ArrowRight, CreditCard, QrCode, Loader2, Check } from "lucide-react";
 import { toast } from "sonner";
 import { TopBar } from "@/components/loopin/TopBar";
 import { listPlans, subscribeToPlan, type Plan } from "@/lib/billing.functions";
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/app/checkout")({
   component: CheckoutPage,
 });
 
-type Method = "pix" | "card" | "boleto";
+type Method = "pix" | "card";
 
 function CheckoutPage() {
   const search = useSearch({ from: "/app/checkout" });
@@ -98,12 +98,11 @@ function CheckoutPage() {
 
               <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
                 <h2 className="text-white font-semibold text-sm mb-4">2. Forma de pagamento</h2>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-2 gap-3">
                   {(
                     [
                       { id: "pix", label: "PIX", icon: QrCode, hint: "Aprovação imediata" },
                       { id: "card", label: "Cartão", icon: CreditCard, hint: "Recorrente" },
-                      { id: "boleto", label: "Boleto", icon: FileText, hint: "1-2 dias úteis" },
                     ] as const
                   ).map((m) => {
                     const Icon = m.icon;

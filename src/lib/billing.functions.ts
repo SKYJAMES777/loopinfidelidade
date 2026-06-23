@@ -28,12 +28,12 @@ export type Invoice = {
   plan_id: string | null;
   amount_cents: number;
   status: "paid" | "pending" | "failed";
-  payment_method: "pix" | "card" | "boleto" | string;
+  payment_method: "pix" | "card" | string;
   paid_at: string | null;
   created_at: string;
 };
 
-const PAYMENT_METHODS = ["pix", "card", "boleto"] as const;
+const PAYMENT_METHODS = ["pix", "card"] as const;
 
 function publicClient() {
   return createClient<Database>(
