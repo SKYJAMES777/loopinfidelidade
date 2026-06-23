@@ -1,8 +1,8 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import {
-  LayoutDashboard, Users, Wallet, QrCode, Megaphone, BellRing,
-  MessageCircle, Bot, Sparkles, Tag, Gift, BarChart3, Settings, Palette, Smartphone,
-  Menu, X, LogOut, Radar,
+  LayoutDashboard, Users, Wallet, QrCode, Megaphone,
+  MessageCircle, Sparkles, Tag, Gift, BarChart3, Settings, Palette, Smartphone,
+  Menu, X, LogOut,
 } from "lucide-react";
 import { Logo } from "./Logo";
 import { cn } from "@/lib/utils";
