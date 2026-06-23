@@ -45,13 +45,10 @@ function AppLogin() {
   }
 
   if (initialized && user) {
-    const destination =
-      user.role === "ESTABLISHMENT"
-        ? search.plan
-          ? `/app/checkout?plan=${encodeURIComponent(search.plan)}`
-          : "/app/dashboard"
-        : routeForRole(user.role);
-    console.log("[auth] redirect iniciado", { origin: "/app/login", destination, role: user.role });
+    if (user.role === "ESTABLISHMENT" && search.plan) {
+      return <Navigate to="/app/checkout" search={{ plan: search.plan }} replace />;
+    }
+    const destination = user.role === "ESTABLISHMENT" ? "/app/dashboard" : routeForRole(user.role);
     return <Navigate to={destination} replace />;
   }
 
