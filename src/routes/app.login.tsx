@@ -1,4 +1,4 @@
-import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { motion } from "motion/react";
 import { ArrowRight, Mail, Lock, Store, User, Loader2 } from "lucide-react";
@@ -11,6 +11,9 @@ import { toast } from "sonner";
 
 export const Route = createFileRoute("/app/login")({
   head: () => ({ meta: [{ title: "Estabelecimentos — Entrar no Loopin" }] }),
+  validateSearch: (s: Record<string, unknown>) => ({
+    plan: typeof s.plan === "string" ? s.plan : undefined,
+  }),
   component: AppLogin,
 });
 
@@ -25,7 +28,8 @@ const signupSchema = loginSchema.extend({
 
 function AppLogin() {
   const { user, loading, initialized, signIn, signUp } = useAuth();
-  const [mode, setMode] = useState<"login" | "signup">("login");
+  const search = useSearch({ from: "/app/login" });
+  const [mode, setMode] = useState<"login" | "signup">(search.plan ? "signup" : "login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -41,7 +45,12 @@ function AppLogin() {
   }
 
   if (initialized && user) {
-    const destination = user.role === "ESTABLISHMENT" ? "/app/dashboard" : routeForRole(user.role);
+    const destination =
+      user.role === "ESTABLISHMENT"
+        ? search.plan
+          ? `/app/checkout?plan=${encodeURIComponent(search.plan)}`
+          : "/app/dashboard"
+        : routeForRole(user.role);
     console.log("[auth] redirect iniciado", { origin: "/app/login", destination, role: user.role });
     return <Navigate to={destination} replace />;
   }
