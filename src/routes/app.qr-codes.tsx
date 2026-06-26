@@ -119,31 +119,36 @@ function QrPage() {
         />
 
         <div className="grid md:grid-cols-2 gap-6">
-          <div className="p-8 rounded-3xl bg-white/[0.03] border border-white/5">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="size-10 rounded-xl bg-accent-blue/15 grid place-items-center">
-                <QrCode className="size-5 text-accent-blue" />
+          <div className="p-6 sm:p-8 rounded-3xl bg-white/[0.03] border border-white/5 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center gap-3 mb-6">
+                <div className="size-10 rounded-xl bg-accent-blue/15 grid place-items-center">
+                  <QrCode className="size-5 text-accent-blue" />
+                </div>
+                <div>
+                  <h3 className="text-white font-semibold">QR da loja</h3>
+                  <p className="text-xs text-slate-400">Cadastra cliente + gera Wallet automaticamente</p>
+                </div>
               </div>
-              <div>
-                <h3 className="text-white font-semibold">QR da loja</h3>
-                <p className="text-xs text-slate-400">Cadastra cliente + gera Wallet automaticamente</p>
+              <div className="aspect-square w-full max-w-[280px] sm:max-w-xs mx-auto bg-white rounded-3xl p-6 flex items-center justify-center shadow-lg overflow-hidden">
+                {loading ? (
+                  <p className="text-xs text-slate-500">Gerando QR…</p>
+                ) : data ? (
+                  <canvas ref={canvasRef} className="max-w-full max-h-full object-contain block" style={{ width: "100%", height: "100%" }} />
+                ) : (
+                  <p className="text-xs text-red-500 text-center px-3">{errorMsg ?? "Falha ao carregar"}</p>
+                )}
               </div>
             </div>
-            <div className="aspect-square max-w-xs mx-auto bg-white rounded-3xl p-4 grid place-items-center">
-              {loading ? (
-                <p className="text-xs text-slate-500">Gerando QR…</p>
-              ) : data ? (
-                <canvas ref={canvasRef} className="w-full h-full" />
-              ) : (
-                <p className="text-xs text-red-500 text-center px-3">{errorMsg ?? "Falha ao carregar"}</p>
-              )}
-            </div>
-            <div className="grid grid-cols-2 gap-3 mt-6">
-              <button onClick={download} disabled={!data} className="flex items-center justify-center gap-2 py-3 rounded-xl bg-white text-space-950 text-sm font-semibold hover:bg-slate-200 transition disabled:opacity-50">
+            <div className="grid grid-cols-3 gap-2 mt-6">
+              <button onClick={download} disabled={!data} className="flex items-center justify-center gap-1.5 py-3 rounded-xl bg-white text-space-950 text-xs sm:text-sm font-semibold hover:bg-slate-200 transition disabled:opacity-50">
                 <Download className="size-4" /> PNG
               </button>
-              <button onClick={downloadPdf} disabled={!data} className="flex items-center justify-center gap-2 py-3 rounded-xl bg-white/5 border border-white/10 text-sm text-white hover:bg-white/10 transition disabled:opacity-50">
+              <button onClick={downloadPdf} disabled={!data} className="flex items-center justify-center gap-1.5 py-3 rounded-xl bg-white/5 border border-white/10 text-xs sm:text-sm text-white hover:bg-white/10 transition disabled:opacity-50">
                 <FileText className="size-4" /> PDF
+              </button>
+              <button onClick={share} disabled={!data} className="flex items-center justify-center gap-1.5 py-3 rounded-xl bg-accent-blue text-white text-xs sm:text-sm font-semibold hover:bg-accent-blue/95 transition disabled:opacity-50">
+                <Share2 className="size-4" /> Compartilhar
               </button>
             </div>
           </div>
