@@ -359,25 +359,29 @@ export const addPointsByCustomerCode = createServerFn({ method: "POST" })
       .from("establishments").select("id").eq("owner_id", userId).maybeSingle();
     if (estErr || !est) throw new Error("Estabelecimento não encontrado.");
 
-    const { data: qr, error: qrErr } = await supabaseAdmin
-      .from("qr_codes")
-      .select("card_id, establishment_id, type, enabled")
-      .eq("code", data.customerCode)
-      .maybeSingle();
-    if (qrErr) throw new Error("Falha ao localizar QR: " + qrErr.message);
-    if (!qr || qr.type !== "CUSTOMER" || !qr.enabled || !qr.card_id) {
-      throw new Error("QR Code do cliente inválido.");
-    }
-    if (qr.establishment_id !== est.id) {
-      throw new Error("Este cartão pertence a outro estabelecimento.");
+    // Aceita: LOOPIN:C:<uuid> (novo) ou c-... (legado por qr_codes.code)
+    let cardId: string | null = null;
+    const newMatch = data.customerCode.match(/^LOOPIN:C:([0-9a-f-]{36})$/i);
+    if (newMatch) {
+      cardId = newMatch[1];
+    } else {
+      const { data: qr } = await supabaseAdmin
+        .from("qr_codes")
+        .select("card_id, establishment_id, type, enabled")
+        .eq("code", data.customerCode)
+        .maybeSingle();
+      if (!qr || qr.type !== "CUSTOMER" || !qr.enabled || !qr.card_id) throw new Error("QR Code do cliente inválido.");
+      if (qr.establishment_id !== est.id) throw new Error("Este cartão pertence a outro estabelecimento.");
+      cardId = qr.card_id;
     }
 
     const { data: card, error: cardErr } = await supabaseAdmin
       .from("wallet_cards")
-      .select("id, customer_name, points")
-      .eq("id", qr.card_id)
+      .select("id, customer_name, points, establishment_id")
+      .eq("id", cardId!)
       .maybeSingle();
     if (cardErr || !card) throw new Error("Cartão não encontrado.");
+    if (card.establishment_id !== est.id) throw new Error("Este cartão pertence a outro estabelecimento.");
 
     const { error: txErr } = await supabaseAdmin.from("point_transactions").insert({
       card_id: card.id,
