@@ -151,6 +151,7 @@ export type Database = {
           status: string
           subscription_id: string | null
           user_id: string
+          whatsapp_addon: boolean
         }
         Insert: {
           amount_cents: number
@@ -163,6 +164,7 @@ export type Database = {
           status?: string
           subscription_id?: string | null
           user_id: string
+          whatsapp_addon?: boolean
         }
         Update: {
           amount_cents?: number
@@ -175,6 +177,7 @@ export type Database = {
           status?: string
           subscription_id?: string | null
           user_id?: string
+          whatsapp_addon?: boolean
         }
         Relationships: [
           {
@@ -395,8 +398,10 @@ export type Database = {
           payment_method: string | null
           plan_id: string
           status: string
+          trial_ends_at: string | null
           updated_at: string
           user_id: string
+          whatsapp_addon: boolean
         }
         Insert: {
           canceled_at?: string | null
@@ -407,8 +412,10 @@ export type Database = {
           payment_method?: string | null
           plan_id: string
           status?: string
+          trial_ends_at?: string | null
           updated_at?: string
           user_id: string
+          whatsapp_addon?: boolean
         }
         Update: {
           canceled_at?: string | null
@@ -419,8 +426,10 @@ export type Database = {
           payment_method?: string | null
           plan_id?: string
           status?: string
+          trial_ends_at?: string | null
           updated_at?: string
           user_id?: string
+          whatsapp_addon?: boolean
         }
         Relationships: [
           {
