@@ -14,6 +14,23 @@ export type CardSnapshot = {
   customerCode: string;
 };
 
+export type CardHistoryRow = {
+  id: string;
+  type: string;
+  amount: number;
+  note: string | null;
+  createdAt: string;
+};
+
+export type CardRewardRow = {
+  id: string;
+  name: string;
+  description: string | null;
+  imageUrl: string | null;
+  costPoints: number;
+  validityDays: number;
+};
+
 // --- Validações de CPF / e-mail ---------------------------------------------
 function onlyDigits(v: string) { return (v || "").replace(/\D/g, ""); }
 function isValidCpf(raw: string): boolean {
@@ -143,6 +160,40 @@ export const getCardSnapshot = createServerFn({ method: "GET" })
       visits,
       customerCode: custQr?.code ?? card.id,
     };
+  });
+
+const cardIdSchema = z.object({ cardId: z.string().uuid() });
+
+export const listHistoryByCard = createServerFn({ method: "GET" })
+  .inputValidator((d: unknown) => cardIdSchema.parse(d))
+  .handler(async ({ data }): Promise<CardHistoryRow[]> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: rows, error } = await supabaseAdmin
+      .from("point_transactions")
+      .select("id, type, amount, note, created_at")
+      .eq("card_id", data.cardId)
+      .order("created_at", { ascending: false })
+      .limit(20);
+    if (error) throw new Error("Falha ao carregar histórico.");
+    return (rows ?? []).map((r) => ({ id: r.id, type: r.type, amount: r.amount, note: r.note, createdAt: r.created_at }));
+  });
+
+export const listRewardsByCard = createServerFn({ method: "GET" })
+  .inputValidator((d: unknown) => cardIdSchema.parse(d))
+  .handler(async ({ data }): Promise<CardRewardRow[]> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: card } = await supabaseAdmin.from("wallet_cards").select("establishment_id").eq("id", data.cardId).maybeSingle();
+    if (!card) return [];
+    const { data: rows, error } = await supabaseAdmin
+      .from("rewards")
+      .select("id, name, description, image_url, cost_points, validity_days")
+      .eq("establishment_id", card.establishment_id).eq("active", true)
+      .order("cost_points", { ascending: true });
+    if (error) throw new Error("Falha ao carregar prêmios.");
+    return (rows ?? []).map((r) => ({
+      id: r.id, name: r.name, description: r.description, imageUrl: r.image_url,
+      costPoints: r.cost_points, validityDays: r.validity_days,
+    }));
   });
 
 const ownerEnrollSchema = z.object({
