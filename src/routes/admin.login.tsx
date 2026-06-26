@@ -25,7 +25,7 @@ function AdminLogin() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (loading && !user) {
+  if (!initialized) {
     return (
       <div className="min-h-screen grid place-items-center px-6 py-16 text-sm text-slate-300">
         Entrando no painel…
@@ -33,9 +33,9 @@ function AdminLogin() {
     );
   }
 
-  if (initialized && user) {
+  if (user) {
     const destination = user.role === "SUPER_ADMIN" ? "/admin/dashboard" : routeForRole(user.role);
-    console.log("[auth] redirect iniciado", { origin: "/admin/login", destination, role: user.role });
+    console.log("[auth] usuário autenticado em /admin/login, redirecionando", { destino: destination, papel: user.role });
     return <Navigate to={destination} replace />;
   }
 
