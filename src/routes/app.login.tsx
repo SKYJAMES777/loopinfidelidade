@@ -5,7 +5,7 @@ import { ArrowRight, Mail, Lock, Store, User, Loader2, ShieldCheck } from "lucid
 import { z } from "zod";
 import { Logo } from "@/components/loopin/Logo";
 import { WalletCard } from "@/components/loopin/WalletCard";
-import { useAuth, routeForRole } from "@/lib/auth";
+import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -28,7 +28,7 @@ const signupSchema = loginSchema.extend({
 
 function AppLogin() {
   const { user, loading, initialized, signIn, signUp } = useAuth();
-  const navigate = useNavigate();
+  const navigate = useNavigate({ from: "/app/login" });
   const search = useSearch({ from: "/app/login" });
   const [mode, setMode] = useState<"login" | "signup">(search.plan ? "signup" : "login");
   const [email, setEmail] = useState("");
@@ -89,6 +89,7 @@ function AppLogin() {
         const { error } = await signIn(parsed.data.email, parsed.data.password);
         if (error) return toast.error(error);
         toast.success("Bem-vindo de volta");
+        void navigate({ to: "/app/dashboard", replace: true });
       }
     } finally {
       setBusy(false);

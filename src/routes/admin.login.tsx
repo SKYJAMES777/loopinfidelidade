@@ -1,10 +1,10 @@
-import { createFileRoute, Link, Navigate, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { motion } from "motion/react";
 import { ArrowRight, Mail, Lock, ShieldCheck, Loader2 } from "lucide-react";
 import { z } from "zod";
 import { Logo } from "@/components/loopin/Logo";
-import { useAuth, routeForRole } from "@/lib/auth";
+import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -20,7 +20,7 @@ const schema = z.object({
 
 function AdminLogin() {
   const { user, loading, initialized, signIn } = useAuth();
-  const navigate = useNavigate();
+  const navigate = useNavigate({ from: "/admin/login" });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -33,6 +33,10 @@ function AdminLogin() {
       void navigate({ to: destination, replace: true });
     }
   }, [initialized, user, navigate]);
+
+  function goToB2BLogin() {
+    void navigate({ to: "/app/login", replace: true });
+  }
 
   if (!initialized) {
     return (
@@ -123,7 +127,7 @@ function AdminLogin() {
         </div>
 
         <p className="mt-6 text-xs text-slate-500 text-center">
-          Sou estabelecimento — <Link to="/app/login" className="text-accent-blue hover:underline">acessar painel B2B</Link>
+          Sou estabelecimento — <button type="button" onClick={goToB2BLogin} className="text-accent-blue hover:underline">acessar painel B2B</button>
         </p>
       </motion.div>
     </div>
