@@ -109,6 +109,9 @@ export const subscribeToPlan = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => checkoutSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
+    // Subscription/invoice writes bypass RLS because the policies restrict
+    // these tables to the service role (clients cannot fabricate invoices).
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { data: plan, error: planErr } = await supabase
       .from("plans")
@@ -123,7 +126,7 @@ export const subscribeToPlan = createServerFn({ method: "POST" })
     const now = new Date();
     const nextPeriod = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
 
-    const { data: existing } = await supabase
+    const { data: existing } = await supabaseAdmin
       .from("subscriptions")
       .select("id")
       .eq("user_id", userId)
@@ -131,7 +134,7 @@ export const subscribeToPlan = createServerFn({ method: "POST" })
 
     let subscriptionId: string;
     if (existing) {
-      const { data: updated, error: updErr } = await supabase
+      const { data: updated, error: updErr } = await supabaseAdmin
         .from("subscriptions")
         .update({
           plan_id: plan.id,
@@ -147,7 +150,7 @@ export const subscribeToPlan = createServerFn({ method: "POST" })
       if (updErr || !updated) throw new Error("Falha ao atualizar assinatura.");
       subscriptionId = updated.id;
     } else {
-      const { data: created, error: insErr } = await supabase
+      const { data: created, error: insErr } = await supabaseAdmin
         .from("subscriptions")
         .insert({
           user_id: userId,
@@ -167,7 +170,7 @@ export const subscribeToPlan = createServerFn({ method: "POST" })
     await supabase.from("profiles").update({ plan: plan.id }).eq("id", userId);
 
     // Cria fatura paga (mock)
-    const { error: invErr } = await supabase.from("invoices").insert({
+    const { error: invErr } = await supabaseAdmin.from("invoices").insert({
       user_id: userId,
       subscription_id: subscriptionId,
       plan_id: plan.id,
@@ -187,7 +190,8 @@ export const subscribeToPlan = createServerFn({ method: "POST" })
 export const cancelMySubscription = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { error } = await context.supabase
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
       .from("subscriptions")
       .update({ status: "canceled", canceled_at: new Date().toISOString() })
       .eq("user_id", context.userId);
