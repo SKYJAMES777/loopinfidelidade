@@ -14,10 +14,31 @@ export type CardSnapshot = {
   customerCode: string;
 };
 
+// --- Validações de CPF / e-mail ---------------------------------------------
+function onlyDigits(v: string) { return (v || "").replace(/\D/g, ""); }
+function isValidCpf(raw: string): boolean {
+  const cpf = onlyDigits(raw);
+  if (cpf.length !== 11) return false;
+  if (/^(\d)\1{10}$/.test(cpf)) return false;
+  const calc = (slice: number) => {
+    let sum = 0;
+    for (let i = 0; i < slice; i += 1) sum += Number(cpf[i]) * (slice + 1 - i);
+    const r = (sum * 10) % 11;
+    return r === 10 ? 0 : r;
+  };
+  return calc(9) === Number(cpf[9]) && calc(10) === Number(cpf[10]);
+}
+
+const cpfField = z.string().refine(isValidCpf, { message: "CPF inválido." }).transform(onlyDigits);
+const emailField = z.string().trim().email("E-mail inválido.").max(180).transform((v) => v.toLowerCase());
+const nameField = z.string().trim().min(3, "Informe o nome completo.").max(120)
+  .refine((v) => v.split(/\s+/).length >= 2, { message: "Informe o nome completo." });
+
 const enrollSchema = z.object({
   code: z.string().min(2).max(80),
-  name: z.string().min(2).max(120),
-  phone: z.string().min(8).max(32),
+  name: nameField,
+  cpf: cpfField,
+  email: emailField,
 });
 
 export const enrollByStoreCode = createServerFn({ method: "POST" })
@@ -35,14 +56,12 @@ export const enrollByStoreCode = createServerFn({ method: "POST" })
       throw new Error("QR Code inválido ou desativado.");
     }
 
-    const phone = data.phone.replace(/\D/g, "");
-
-    // Card existente pelo telefone neste establishment?
+    // Card existente pelo CPF neste establishment?
     const { data: existing } = await supabaseAdmin
       .from("wallet_cards")
       .select("id")
       .eq("establishment_id", storeQr.establishment_id)
-      .eq("customer_phone", phone)
+      .eq("customer_cpf", data.cpf)
       .maybeSingle();
 
     if (existing) return { cardId: existing.id };
@@ -52,7 +71,8 @@ export const enrollByStoreCode = createServerFn({ method: "POST" })
       .insert({
         establishment_id: storeQr.establishment_id,
         customer_name: data.name,
-        customer_phone: phone,
+        customer_cpf: data.cpf,
+        customer_email: data.email,
         points: 0,
         enabled: true,
       })
@@ -126,8 +146,9 @@ export const getCardSnapshot = createServerFn({ method: "GET" })
   });
 
 const ownerEnrollSchema = z.object({
-  name: z.string().min(2).max(120),
-  phone: z.string().min(8).max(32),
+  name: nameField,
+  cpf: cpfField,
+  email: emailField,
 });
 
 export type OwnerEnrollResult = {
@@ -151,13 +172,11 @@ export const enrollCustomerByOwner = createServerFn({ method: "POST" })
     if (estErr) throw new Error("Falha ao localizar estabelecimento: " + estErr.message);
     if (!est) throw new Error("Crie o QR da loja antes de cadastrar clientes.");
 
-    const phone = data.phone.replace(/\D/g, "");
-
     const { data: existing } = await supabaseAdmin
       .from("wallet_cards")
       .select("id")
       .eq("establishment_id", est.id)
-      .eq("customer_phone", phone)
+      .eq("customer_cpf", data.cpf)
       .maybeSingle();
 
     let cardId: string;
@@ -169,7 +188,8 @@ export const enrollCustomerByOwner = createServerFn({ method: "POST" })
         .insert({
           establishment_id: est.id,
           customer_name: data.name,
-          customer_phone: phone,
+          customer_cpf: data.cpf,
+          customer_email: data.email,
           points: 0,
           enabled: true,
         })
@@ -227,6 +247,8 @@ export type CustomerRow = {
   id: string;
   name: string;
   phone: string | null;
+  cpf: string | null;
+  email: string | null;
   points: number;
   visits: number;
   createdAt: string;
@@ -244,7 +266,7 @@ export const listMyCustomers = createServerFn({ method: "GET" })
 
     const { data: cards, error } = await supabaseAdmin
       .from("wallet_cards")
-      .select("id, customer_name, customer_phone, points, created_at")
+      .select("id, customer_name, customer_phone, customer_cpf, customer_email, points, created_at")
       .eq("establishment_id", est.id)
       .order("created_at", { ascending: false });
     if (error) { console.error("[listMyCustomers]", error); throw new Error("Falha ao carregar clientes."); }
@@ -267,6 +289,8 @@ export const listMyCustomers = createServerFn({ method: "GET" })
       id: c.id,
       name: c.customer_name,
       phone: c.customer_phone,
+      cpf: c.customer_cpf,
+      email: c.customer_email,
       points: c.points ?? 0,
       visits: visitsByCard.get(c.id) ?? 0,
       createdAt: c.created_at,
