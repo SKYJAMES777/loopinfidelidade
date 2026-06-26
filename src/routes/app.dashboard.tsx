@@ -14,17 +14,44 @@ export const Route = createFileRoute("/app/dashboard")({
 });
 
 function Dashboard() {
-  const { user } = useAuth();
+  const { user, loading, initialized } = useAuth();
   const fetchKpis = useServerFn(getDashboardKpis);
   const [k, setK] = useState<DashboardKpis | null>(null);
-  useEffect(() => { fetchKpis().then(setK).catch(() => setK(null)); }, [fetchKpis]);
+  const [authError, setAuthError] = useState(false);
+  const authReady = initialized && !loading && !!user;
+  useEffect(() => {
+    if (!authReady) return;
+    let cancelled = false;
+    fetchKpis()
+      .then((data) => { if (!cancelled) { setK(data); setAuthError(false); } })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        const msg = err instanceof Error ? err.message : String(err);
+        if (/unauthorized|401/i.test(msg)) setAuthError(true);
+        setK(null);
+      });
+    return () => { cancelled = true; };
+  }, [authReady, fetchKpis]);
   const tenant = user?.tenant ?? "seu estabelecimento";
   const pct = k ? (k.utilizationRate * 100).toFixed(0) : "0";
+
+  if (!authReady) {
+    return (
+      <div className="min-h-[60vh] grid place-items-center text-sm text-slate-300">
+        Carregando painel...
+      </div>
+    );
+  }
 
   return (
     <>
       <TopBar title={`Bem-vindo, ${tenant}`} subtitle="Visão geral do programa de fidelidade." />
       <div className="p-4 sm:p-6 lg:p-10 space-y-10">
+        {authError && (
+          <div className="rounded-2xl border border-amber-400/20 bg-amber-400/5 text-amber-200 text-sm p-4">
+            Sua sessão expirou. Por favor, faça login novamente.
+          </div>
+        )}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
           <KpiCard label="Clientes cadastrados" value={String(k?.totalCustomers ?? 0)} hint="base total" icon={Users} delay={0} />
           <KpiCard label="Pontos distribuídos" value={String(k?.pointsDistributed ?? 0)} hint="acumulado" icon={Sparkles} delay={0.05} />
