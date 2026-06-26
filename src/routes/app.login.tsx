@@ -46,7 +46,7 @@ function AppLogin() {
     );
   }
 
-  if (initialized && user) {
+  if (user) {
     if (user.role === "ESTABLISHMENT" && search.plan) {
       return <Navigate to="/app/checkout" search={{ plan: search.plan }} replace />;
     }
