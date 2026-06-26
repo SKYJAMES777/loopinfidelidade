@@ -28,6 +28,7 @@ const signupSchema = loginSchema.extend({
 
 function AppLogin() {
   const { user, loading, initialized, signIn, signUp } = useAuth();
+  const navigate = useNavigate();
   const search = useSearch({ from: "/app/login" });
   const [mode, setMode] = useState<"login" | "signup">(search.plan ? "signup" : "login");
   const [email, setEmail] = useState("");
@@ -35,6 +36,23 @@ function AppLogin() {
   const [name, setName] = useState("");
   const [tenant, setTenant] = useState("");
   const [busy, setBusy] = useState(false);
+
+  // Redirecionamento reativo para garantir que nunca permaneça em /app/login se autenticado
+  const [lastUserJson, setLastUserJson] = useState(JSON.stringify(user));
+  const currentUserJson = JSON.stringify(user);
+  if (currentUserJson !== lastUserJson) {
+    setLastUserJson(currentUserJson);
+    if (user) {
+      if (user.role === "ESTABLISHMENT" && search.plan) {
+        console.log("[auth] redirecionando estabelecimento já autenticado com plano via render");
+        void navigate({ to: "/app/checkout", search: { plan: search.plan }, replace: true });
+      } else {
+        const destination = user.role === "ESTABLISHMENT" ? "/app/dashboard" : routeForRole(user.role);
+        console.log("[auth] usuário autenticado em /app/login, redirecionando via render", { destino: destination, papel: user.role });
+        void navigate({ to: destination, replace: true });
+      }
+    }
+  }
 
   // Só esconde o formulário enquanto a sessão é hidratada na primeira vez.
   // Depois de inicializado, mantemos o form acessível mesmo durante refreshes de token.
@@ -70,12 +88,21 @@ function AppLogin() {
         });
         if (error) return toast.error(error);
         toast.success("Conta criada. Bem-vindo ao Loopin!");
+        
+        // Redirecionamento explícito após signup
+        console.log("[auth] cadastro de estabelecimento bem-sucedido, redirecionando...");
+        void navigate({ to: "/app/dashboard", replace: true });
       } else {
         const parsed = loginSchema.safeParse({ email, password });
         if (!parsed.success) return toast.error(parsed.error.issues[0].message);
         const { error } = await signIn(parsed.data.email, parsed.data.password);
         if (error) return toast.error(error);
         toast.success("Bem-vindo de volta");
+        
+        // Redirecionamento explícito após login
+        const destination = "/app/dashboard";
+        console.log("[auth] login de estabelecimento bem-sucedido, redirecionando imediatamente para", destination);
+        void navigate({ to: destination, replace: true });
       }
     } finally {
       setBusy(false);
