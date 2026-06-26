@@ -66,7 +66,7 @@ export const redeemReward = createServerFn({ method: "POST" })
 
     return {
       id: voucher.id, token: voucher.token, rewardName: voucher.reward_name_snapshot,
-      costPoints: voucher.cost_points, status: voucher.status,
+      costPoints: voucher.cost_points, status: voucher.status as VoucherRow["status"],
       issuedAt: voucher.issued_at, expiresAt: voucher.expires_at, usedAt: voucher.used_at,
     };
   });
