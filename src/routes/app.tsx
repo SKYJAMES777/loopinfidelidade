@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/rea
 import { Sidebar } from "@/components/loopin/Sidebar";
 import { AmbientGlows } from "@/components/loopin/AmbientGlows";
 import { AuthGuard } from "@/components/auth/AuthGuard";
+import { SubscriptionGate } from "@/components/auth/SubscriptionGate";
 
 export const Route = createFileRoute("/app")({
   ssr: false,
@@ -36,13 +37,15 @@ function AppLayout() {
 
   return (
     <AuthGuard requiredRole="ESTABLISHMENT" loginPath="/app/login">
-      <div className="min-h-screen relative">
-        <AmbientGlows />
-        <Sidebar />
-        <main className="lg:pl-64 pt-14 lg:pt-0 min-h-screen">
-          <Outlet />
-        </main>
-      </div>
+      <SubscriptionGate>
+        <div className="min-h-screen relative">
+          <AmbientGlows />
+          <Sidebar />
+          <main className="lg:pl-64 pt-14 lg:pt-0 min-h-screen">
+            <Outlet />
+          </main>
+        </div>
+      </SubscriptionGate>
     </AuthGuard>
   );
 }
