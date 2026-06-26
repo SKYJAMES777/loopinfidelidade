@@ -388,6 +388,53 @@ export type Database = {
           },
         ]
       }
+      rewards: {
+        Row: {
+          active: boolean
+          cost_points: number
+          created_at: string
+          description: string | null
+          establishment_id: string
+          id: string
+          image_url: string | null
+          name: string
+          updated_at: string
+          validity_days: number
+        }
+        Insert: {
+          active?: boolean
+          cost_points: number
+          created_at?: string
+          description?: string | null
+          establishment_id: string
+          id?: string
+          image_url?: string | null
+          name: string
+          updated_at?: string
+          validity_days?: number
+        }
+        Update: {
+          active?: boolean
+          cost_points?: number
+          created_at?: string
+          description?: string | null
+          establishment_id?: string
+          id?: string
+          image_url?: string | null
+          name?: string
+          updated_at?: string
+          validity_days?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rewards_establishment_id_fkey"
+            columns: ["establishment_id"]
+            isOneToOne: false
+            referencedRelation: "establishments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subscriptions: {
         Row: {
           canceled_at: string | null
@@ -461,6 +508,128 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      voucher_redemptions: {
+        Row: {
+          card_id: string
+          establishment_id: string
+          id: string
+          redeemed_at: string
+          redeemed_by: string | null
+          voucher_id: string
+        }
+        Insert: {
+          card_id: string
+          establishment_id: string
+          id?: string
+          redeemed_at?: string
+          redeemed_by?: string | null
+          voucher_id: string
+        }
+        Update: {
+          card_id?: string
+          establishment_id?: string
+          id?: string
+          redeemed_at?: string
+          redeemed_by?: string | null
+          voucher_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voucher_redemptions_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "wallet_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "voucher_redemptions_establishment_id_fkey"
+            columns: ["establishment_id"]
+            isOneToOne: false
+            referencedRelation: "establishments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "voucher_redemptions_voucher_id_fkey"
+            columns: ["voucher_id"]
+            isOneToOne: false
+            referencedRelation: "vouchers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vouchers: {
+        Row: {
+          card_id: string
+          cost_points: number
+          created_at: string
+          establishment_id: string
+          expires_at: string
+          id: string
+          issued_at: string
+          reward_id: string
+          reward_name_snapshot: string
+          status: string
+          token: string
+          updated_at: string
+          used_at: string | null
+          used_by: string | null
+        }
+        Insert: {
+          card_id: string
+          cost_points: number
+          created_at?: string
+          establishment_id: string
+          expires_at: string
+          id?: string
+          issued_at?: string
+          reward_id: string
+          reward_name_snapshot: string
+          status?: string
+          token?: string
+          updated_at?: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Update: {
+          card_id?: string
+          cost_points?: number
+          created_at?: string
+          establishment_id?: string
+          expires_at?: string
+          id?: string
+          issued_at?: string
+          reward_id?: string
+          reward_name_snapshot?: string
+          status?: string
+          token?: string
+          updated_at?: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vouchers_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "wallet_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vouchers_establishment_id_fkey"
+            columns: ["establishment_id"]
+            isOneToOne: false
+            referencedRelation: "establishments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vouchers_reward_id_fkey"
+            columns: ["reward_id"]
+            isOneToOne: false
+            referencedRelation: "rewards"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       wallet_cards: {
         Row: {
