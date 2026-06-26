@@ -169,7 +169,7 @@ function SidebarImpl() {
           </div>
         )}
         <button
-          onClick={async () => { await logout(); window.location.href = "https://loopinfidelidade.lovable.app/"; }}
+          onClick={async () => { await logout(); void navigate({ to: "/app/login", replace: true }); }}
           className="mt-2 w-full flex items-center justify-center gap-2 py-2 rounded-lg text-xs text-slate-400 hover:text-white hover:bg-white/5 transition"
         >
           <LogOut className="size-3.5" /> Sair
