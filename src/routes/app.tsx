@@ -9,8 +9,10 @@ export const Route = createFileRoute("/app")({
   beforeLoad: async ({ location }) => {
     if (location.pathname === "/app/login") return;
     const { supabase } = await import("@/integrations/supabase/client");
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/app/login", replace: true });
+    // Leitura local da sessão (zero rede). A revalidação real acontece nos server fns
+    // via requireSupabaseAuth — aqui só precisamos do gate de UX.
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) throw redirect({ to: "/app/login", replace: true });
   },
   component: AppLayout,
 });
@@ -26,13 +28,13 @@ function AppLayout() {
     if (isLoginRoute) return;
     if (!initialized || loading) return;
     if (!user) {
-      console.log("[auth] redirect iniciado", { origin: pathname, destination: "/app/login", reason: "missing_user" });
+      console.log("[auth] redirecionando para login", { origem: pathname, destino: "/app/login", motivo: "sessao_ausente" });
       navigate({ to: "/app/login", replace: true });
       return;
     }
     if (user.role !== "ESTABLISHMENT") {
       const destination = routeForRole(user.role);
-      console.log("[auth] redirect iniciado", { origin: pathname, destination, reason: "wrong_role" });
+      console.log("[auth] redirecionando por papel incorreto", { origem: pathname, destino: destination });
       navigate({ to: destination, replace: true });
       return;
     }

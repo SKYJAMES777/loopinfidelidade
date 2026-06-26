@@ -9,8 +9,9 @@ export const Route = createFileRoute("/admin")({
   beforeLoad: async ({ location }) => {
     if (location.pathname === "/admin/login") return;
     const { supabase } = await import("@/integrations/supabase/client");
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/admin/login", replace: true });
+    // Leitura local da sessão (zero rede). O servidor revalida em cada server fn.
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) throw redirect({ to: "/admin/login", replace: true });
   },
   head: () => ({ meta: [{ title: "Super Admin — Loopin" }] }),
   component: AdminLayout,
@@ -26,13 +27,13 @@ function AdminLayout() {
     if (isLoginRoute) return;
     if (!initialized || loading) return;
     if (!user) {
-      console.log("[auth] redirect iniciado", { origin: pathname, destination: "/admin/login", reason: "missing_user" });
+      console.log("[auth] redirecionando para login", { origem: pathname, destino: "/admin/login", motivo: "sessao_ausente" });
       navigate({ to: "/admin/login", replace: true });
       return;
     }
     if (user.role !== "SUPER_ADMIN") {
       const destination = routeForRole(user.role);
-      console.log("[auth] redirect iniciado", { origin: pathname, destination, reason: "wrong_role" });
+      console.log("[auth] redirecionando por papel incorreto", { origem: pathname, destino: destination });
       navigate({ to: destination, replace: true });
     }
   }, [user, loading, initialized, navigate, isLoginRoute, pathname]);

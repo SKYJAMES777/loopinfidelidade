@@ -79,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const applySession = useCallback(async (session: Session | null, reason: string) => {
     if (!session?.user) {
-      console.log("[auth] sessão ausente", { reason });
+      console.log("[auth] sessão ausente", { motivo: reason });
       hydratedTokenRef.current = null;
       inflightRef.current = null;
       clearCachedSnapshot();
@@ -117,16 +117,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const snapshot = await inflightRef.current.promise;
       // Stale-event guard: if token rotated while awaiting, ignore
-      if (hydratedTokenRef.current === token) return;
+      if (hydratedTokenRef.current && hydratedTokenRef.current !== token) return;
       hydratedTokenRef.current = token;
       writeCachedSnapshot(token, snapshot);
       setUser(snapshot);
-      console.log("[auth] hidratação concluída", { reason, role: snapshot.role });
+      console.log("[auth] sessão hidratada", { motivo: reason, papel: snapshot.role });
     } catch (error) {
-      console.error("[auth] falha na hidratação", error);
-      inflightRef.current = null;
+      console.error("[auth] falha ao hidratar a sessão", error);
       setUser(null);
     } finally {
+      // Sempre liberar o promise em voo para permitir nova tentativa em eventos futuros.
+      if (inflightRef.current?.token === token) inflightRef.current = null;
       setLoading(false);
       setInitialized(true);
     }

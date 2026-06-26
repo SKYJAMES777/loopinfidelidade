@@ -36,7 +36,9 @@ function AppLogin() {
   const [tenant, setTenant] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (loading && !user) {
+  // Só esconde o formulário enquanto a sessão é hidratada na primeira vez.
+  // Depois de inicializado, mantemos o form acessível mesmo durante refreshes de token.
+  if (!initialized) {
     return (
       <div className="min-h-screen grid place-items-center text-sm text-slate-300">
         Entrando no painel…
@@ -44,7 +46,7 @@ function AppLogin() {
     );
   }
 
-  if (initialized && user) {
+  if (user) {
     if (user.role === "ESTABLISHMENT" && search.plan) {
       return <Navigate to="/app/checkout" search={{ plan: search.plan }} replace />;
     }
