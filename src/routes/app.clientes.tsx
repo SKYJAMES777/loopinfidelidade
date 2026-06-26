@@ -26,7 +26,8 @@ function ClientesPage() {
   });
   const filtered = rows.filter((c) =>
     c.name.toLowerCase().includes(q.toLowerCase()) ||
-    (c.phone ?? "").includes(q),
+    (c.cpf ?? "").includes(q.replace(/\D/g, "")) ||
+    (c.email ?? "").toLowerCase().includes(q.toLowerCase()),
   );
 
   return (
@@ -56,7 +57,7 @@ function ClientesPage() {
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 px-3.5 py-2.5 bg-white/[0.04] border border-white/10 rounded-full flex-1 max-w-md">
             <Search className="size-4 text-slate-500" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nome ou telefone" className="bg-transparent outline-none flex-1 text-sm text-white placeholder:text-slate-500" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nome, CPF ou e-mail" className="bg-transparent outline-none flex-1 text-sm text-white placeholder:text-slate-500" />
           </div>
           <button className="inline-flex items-center gap-2 px-4 py-2.5 border border-white/10 rounded-full text-sm text-slate-300 hover:bg-white/5 transition">
             <Filter className="size-4" /> Filtros
@@ -92,7 +93,7 @@ function ClientesPage() {
                       </div>
                       <div>
                         <div className="font-medium text-white">{c.name}</div>
-                        <div className="text-xs text-slate-500">{c.phone ?? "—"}</div>
+                        <div className="text-xs text-slate-500">{c.email ?? c.cpf ?? "—"}</div>
                       </div>
                     </div>
                   </td>
@@ -116,7 +117,8 @@ function ClientesPage() {
 function NewCustomerModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
   const enroll = useServerFn(enrollCustomerByOwner);
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
+  const [cpf, setCpf] = useState("");
+  const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
@@ -124,7 +126,7 @@ function NewCustomerModal({ onClose, onCreated }: { onClose: () => void; onCreat
     if (loading) return;
     setLoading(true);
     try {
-      const r = await enroll({ data: { name: name.trim(), phone: phone.trim() } });
+      const r = await enroll({ data: { name: name.trim(), cpf: cpf.trim(), email: email.trim() } });
       toast.success("Cliente cadastrado", { description: `${r.customerName} foi adicionado(a) ao CRM.` });
       onCreated();
       onClose();
@@ -146,16 +148,22 @@ function NewCustomerModal({ onClose, onCreated }: { onClose: () => void; onCreat
           </button>
         </div>
         <div>
-          <label className="text-xs uppercase tracking-widest text-slate-400">Nome</label>
+          <label className="text-xs uppercase tracking-widest text-slate-400">Nome completo</label>
           <input required minLength={2} value={name} onChange={(e) => setName(e.target.value)}
             className="mt-1 w-full bg-space-950 border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-accent-blue"
             placeholder="Nome do cliente" />
         </div>
         <div>
-          <label className="text-xs uppercase tracking-widest text-slate-400">Telefone</label>
-          <input required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)}
+          <label className="text-xs uppercase tracking-widest text-slate-400">CPF</label>
+          <input required inputMode="numeric" maxLength={14} value={cpf} onChange={(e) => setCpf(maskCpfCrm(e.target.value))}
             className="mt-1 w-full bg-space-950 border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-accent-blue"
-            placeholder="(11) 99999-9999" />
+            placeholder="000.000.000-00" />
+        </div>
+        <div>
+          <label className="text-xs uppercase tracking-widest text-slate-400">E-mail</label>
+          <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+            className="mt-1 w-full bg-space-950 border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-accent-blue"
+            placeholder="cliente@email.com" />
         </div>
         <button type="submit" disabled={loading} className="w-full py-3 rounded-full bg-white text-space-950 font-semibold hover:bg-slate-200 disabled:opacity-50 transition">
           {loading ? "Salvando…" : "Cadastrar cliente"}
@@ -163,4 +171,12 @@ function NewCustomerModal({ onClose, onCreated }: { onClose: () => void; onCreat
       </form>
     </div>
   );
+}
+
+function maskCpfCrm(v: string): string {
+  const d = v.replace(/\D/g, "").slice(0, 11);
+  if (d.length <= 3) return d;
+  if (d.length <= 6) return `${d.slice(0, 3)}.${d.slice(3)}`;
+  if (d.length <= 9) return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6)}`;
+  return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
 }
