@@ -3,10 +3,10 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { z } from "zod";
-import { ArrowLeft, ArrowRight, CreditCard, QrCode, Loader2, Check } from "lucide-react";
+import { ArrowLeft, ArrowRight, CreditCard, QrCode, Loader2, Check, MessageCircle, Gift } from "lucide-react";
 import { toast } from "sonner";
 import { TopBar } from "@/components/loopin/TopBar";
-import { listPlans, subscribeToPlan, type Plan } from "@/lib/billing.functions";
+import { listPlans, subscribeToPlan, WHATSAPP_ADDON_CENTS, TRIAL_DAYS, type Plan } from "@/lib/billing.functions";
 
 const searchSchema = z.object({ plan: z.string().min(1).max(40).optional() });
 
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/app/checkout")({
   component: CheckoutPage,
 });
 
-type Method = "pix" | "card";
+type Method = "card" | "pix_auto";
 
 function CheckoutPage() {
   const search = useSearch({ from: "/app/checkout" });
@@ -26,7 +26,8 @@ function CheckoutPage() {
 
   const { data: plans, isLoading } = useQuery({ queryKey: ["plans"], queryFn: () => fetchPlans() });
   const [planId, setPlanId] = useState<string | undefined>(search.plan);
-  const [method, setMethod] = useState<Method>("pix");
+  const [method, setMethod] = useState<Method>("card");
+  const [whatsapp, setWhatsapp] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const plan = useMemo<Plan | undefined>(
@@ -38,8 +39,8 @@ function CheckoutPage() {
     if (!plan) return toast.error("Escolha um plano.");
     setBusy(true);
     try {
-      await subscribe({ data: { plan_id: plan.id, payment_method: method } });
-      toast.success("Assinatura ativada!");
+      const res = await subscribe({ data: { plan_id: plan.id, payment_method: method, whatsapp_addon: whatsapp } });
+      toast.success(res.trial ? `Teste grátis de ${TRIAL_DAYS} dias ativado!` : "Assinatura ativada!");
       navigate({ to: "/app/dashboard" });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Falha no checkout.");
@@ -47,6 +48,8 @@ function CheckoutPage() {
       setBusy(false);
     }
   }
+
+  const totalCents = (plan?.price_cents ?? 0) + (whatsapp ? WHATSAPP_ADDON_CENTS : 0);
 
   return (
     <>
@@ -101,8 +104,8 @@ function CheckoutPage() {
                 <div className="grid grid-cols-2 gap-3">
                   {(
                     [
-                      { id: "pix", label: "PIX", icon: QrCode, hint: "Aprovação imediata" },
-                      { id: "card", label: "Cartão", icon: CreditCard, hint: "Recorrente" },
+                      { id: "card", label: "Cartão de Crédito", icon: CreditCard, hint: "Recorrência automática" },
+                      { id: "pix_auto", label: "PIX Automático", icon: QrCode, hint: "Débito recorrente autorizado" },
                     ] as const
                   ).map((m) => {
                     const Icon = m.icon;
@@ -126,24 +129,59 @@ function CheckoutPage() {
                   })}
                 </div>
                 <p className="text-[11px] text-slate-500 mt-4">
-                  Modo demonstração — nenhuma cobrança real é efetuada nesta etapa.
+                  Não aceitamos boleto. Renovação 100% automática. Cancele quando quiser.
                 </p>
+              </section>
+
+              <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+                <h2 className="text-white font-semibold text-sm mb-1">3. Módulo adicional</h2>
+                <p className="text-[11px] text-slate-400 mb-4">Contrate agora ou ative depois no painel.</p>
+                <button
+                  onClick={() => setWhatsapp((v) => !v)}
+                  className={[
+                    "w-full p-4 rounded-2xl border text-left transition flex items-start gap-3",
+                    whatsapp
+                      ? "border-accent-neon/60 bg-accent-neon/10"
+                      : "border-white/10 bg-white/[0.02] hover:border-white/20",
+                  ].join(" ")}
+                >
+                  <MessageCircle className="size-5 text-white mt-0.5" />
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between">
+                      <div className="text-white font-semibold text-sm">CRM WhatsApp</div>
+                      <div className="text-white font-bold text-sm">
+                        +R$ {(WHATSAPP_ADDON_CENTS / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}/mês
+                      </div>
+                    </div>
+                    <div className="text-[11px] text-slate-400 mt-0.5">
+                      Campanhas, automações e atendimento via WhatsApp integrados ao CRM.
+                    </div>
+                  </div>
+                  {whatsapp && <Check className="size-4 text-accent-neon shrink-0 mt-1" />}
+                </button>
               </section>
             </div>
 
             <aside className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 h-fit lg:sticky lg:top-6">
               <h3 className="text-white font-semibold text-sm">Resumo</h3>
+              <div className="mt-3 flex items-center gap-2 px-3 py-2 rounded-xl bg-accent-blue/10 border border-accent-blue/30">
+                <Gift className="size-4 text-accent-blue" />
+                <span className="text-[11px] text-accent-blue font-semibold">
+                  {TRIAL_DAYS} dias grátis — primeira cobrança após o teste.
+                </span>
+              </div>
               <div className="mt-4 space-y-3 text-sm">
                 <Row label="Plano" value={plan?.name ?? "—"} />
                 <Row
                   label="Limite"
                   value={plan ? `${plan.card_limit.toLocaleString("pt-BR")} clientes` : "—"}
                 />
-                <Row label="Pagamento" value={method.toUpperCase()} />
+                <Row label="CRM WhatsApp" value={whatsapp ? `+R$ ${(WHATSAPP_ADDON_CENTS/100).toFixed(2).replace(".", ",")}` : "Não"} />
+                <Row label="Pagamento" value={method === "card" ? "Cartão" : "PIX Automático"} />
                 <div className="h-px bg-white/10 my-4" />
                 <Row
                   label="Total mensal"
-                  value={plan ? `R$ ${(plan.price_cents / 100).toLocaleString("pt-BR")}` : "—"}
+                  value={plan ? `R$ ${(totalCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—"}
                   bold
                 />
               </div>
@@ -152,8 +190,11 @@ function CheckoutPage() {
                 disabled={busy || !plan}
                 className="mt-6 w-full flex items-center justify-center gap-2 py-3 rounded-full bg-white text-space-950 text-sm font-semibold hover:bg-slate-200 transition disabled:opacity-60"
               >
-                {busy ? <Loader2 className="size-4 animate-spin" /> : <>Confirmar pagamento <ArrowRight className="size-4" /></>}
+                {busy ? <Loader2 className="size-4 animate-spin" /> : <>Confirmar assinatura <ArrowRight className="size-4" /></>}
               </button>
+              <p className="text-[10px] text-slate-500 mt-3 text-center">
+                Renovação automática. Cancele a qualquer momento.
+              </p>
             </aside>
           </div>
         )}

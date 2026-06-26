@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, CreditCard, RotateCw, XCircle, ArrowUpRight, Receipt } from "lucide-react";
+import { Loader2, CreditCard, RotateCw, XCircle, ArrowUpRight, Receipt, MessageCircle, QrCode, Gift } from "lucide-react";
 import { toast } from "sonner";
 import { TopBar } from "@/components/loopin/TopBar";
 import {
@@ -9,6 +9,9 @@ import {
   listMyInvoices,
   cancelMySubscription,
   reactivateMySubscription,
+  updatePaymentMethod,
+  setWhatsappAddon,
+  WHATSAPP_ADDON_CENTS,
 } from "@/lib/billing.functions";
 
 export const Route = createFileRoute("/app/assinatura")({
@@ -37,12 +40,16 @@ function SubscriptionPage() {
   const fetchInv = useServerFn(listMyInvoices);
   const cancel = useServerFn(cancelMySubscription);
   const reactivate = useServerFn(reactivateMySubscription);
+  const updateMethod = useServerFn(updatePaymentMethod);
+  const toggleAddon = useServerFn(setWhatsappAddon);
 
   const sub = useQuery({ queryKey: ["my-subscription"], queryFn: () => fetchSub() });
   const inv = useQuery({ queryKey: ["my-invoices"], queryFn: () => fetchInv() });
 
   const status = sub.data?.status ?? "canceled";
   const tone = STATUS_LABEL[status] ?? STATUS_LABEL.canceled;
+  const pm = sub.data?.payment_method ?? null;
+  const addon = sub.data?.whatsapp_addon ?? false;
 
   async function onCancel() {
     if (!confirm("Tem certeza que deseja cancelar sua assinatura?")) return;
@@ -61,6 +68,25 @@ function SubscriptionPage() {
       qc.invalidateQueries({ queryKey: ["my-subscription"] });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Erro ao reativar.");
+    }
+  }
+
+  async function onChangeMethod(method: "card" | "pix_auto") {
+    try {
+      await updateMethod({ data: { payment_method: method } });
+      toast.success("Forma de pagamento atualizada.");
+      qc.invalidateQueries({ queryKey: ["my-subscription"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Erro.");
+    }
+  }
+  async function onToggleAddon() {
+    try {
+      await toggleAddon({ data: { enabled: !addon } });
+      toast.success(!addon ? "CRM WhatsApp contratado." : "CRM WhatsApp cancelado.");
+      qc.invalidateQueries({ queryKey: ["my-subscription"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Erro.");
     }
   }
 
@@ -94,8 +120,14 @@ function SubscriptionPage() {
               </div>
 
               <div className="mt-6 grid sm:grid-cols-3 gap-4 text-sm">
-                <Field label="Próxima cobrança" value={formatDate(sub.data.current_period_end)} />
-                <Field label="Forma de pagamento" value={(sub.data.payment_method ?? "—").toUpperCase()} />
+                <Field
+                  label={status === "trial" ? "Fim do teste grátis" : "Próxima cobrança"}
+                  value={formatDate(sub.data.trial_ends_at ?? sub.data.current_period_end)}
+                />
+                <Field
+                  label="Forma de pagamento"
+                  value={pm === "card" ? "Cartão de Crédito" : pm === "pix_auto" ? "PIX Automático" : "—"}
+                />
                 <Field label="Período atual" value={`${formatDate(sub.data.current_period_start)} → ${formatDate(sub.data.current_period_end)}`} />
               </div>
 
@@ -105,12 +137,6 @@ function SubscriptionPage() {
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white text-space-950 text-sm font-semibold hover:bg-slate-200 transition"
                 >
                   <ArrowUpRight className="size-4" /> Mudar plano
-                </Link>
-                <Link
-                  to="/app/checkout"
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 text-white text-sm font-semibold hover:bg-white/10 transition"
-                >
-                  <CreditCard className="size-4" /> Alterar pagamento
                 </Link>
                 {status === "canceled" ? (
                   <button
@@ -129,6 +155,81 @@ function SubscriptionPage() {
                 )}
               </div>
             </section>
+
+            {/* Forma de pagamento */}
+            <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+              <h3 className="text-white font-semibold text-sm mb-4 flex items-center gap-2">
+                <CreditCard className="size-4 text-slate-400" /> Forma de pagamento
+              </h3>
+              <div className="grid sm:grid-cols-2 gap-3">
+                {[
+                  { id: "card" as const, label: "Cartão de Crédito", hint: "Recorrência automática", icon: CreditCard },
+                  { id: "pix_auto" as const, label: "PIX Automático", hint: "Débito recorrente autorizado", icon: QrCode },
+                ].map((opt) => {
+                  const Icon = opt.icon;
+                  const active = pm === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      onClick={() => !active && onChangeMethod(opt.id)}
+                      className={[
+                        "p-4 rounded-2xl border text-left transition",
+                        active ? "border-accent-orange/60 bg-accent-orange/10" : "border-white/10 bg-white/[0.02] hover:border-white/20",
+                      ].join(" ")}
+                    >
+                      <Icon className="size-5 text-white" />
+                      <div className="text-white font-semibold text-sm mt-3">{opt.label}</div>
+                      <div className="text-[11px] text-slate-400 mt-0.5">{opt.hint}</div>
+                      {active && <div className="text-[10px] text-accent-orange uppercase font-bold mt-2">Atual</div>}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-slate-500 mt-3">Não aceitamos boleto.</p>
+            </section>
+
+            {/* Add-on WhatsApp */}
+            <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+              <div className="flex items-start justify-between gap-4 flex-wrap">
+                <div className="flex items-start gap-3">
+                  <div className="size-10 rounded-2xl bg-accent-neon/15 grid place-items-center">
+                    <MessageCircle className="size-5 text-accent-neon" />
+                  </div>
+                  <div>
+                    <h3 className="text-white font-semibold text-sm">Módulo CRM WhatsApp</h3>
+                    <p className="text-[12px] text-slate-400 mt-1 max-w-md">
+                      Campanhas, automações e atendimento via WhatsApp integrados ao CRM.
+                    </p>
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      +R$ {(WHATSAPP_ADDON_CENTS / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}/mês
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={onToggleAddon}
+                  className={[
+                    "px-4 py-2 rounded-full text-sm font-semibold transition",
+                    addon
+                      ? "bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500/20"
+                      : "bg-accent-neon text-space-950 hover:bg-accent-neon/90",
+                  ].join(" ")}
+                >
+                  {addon ? "Cancelar módulo" : "Contratar módulo"}
+                </button>
+              </div>
+            </section>
+
+            {status === "trial" && (
+              <section className="rounded-3xl border border-accent-blue/30 bg-accent-blue/10 p-5 flex items-start gap-3">
+                <Gift className="size-5 text-accent-blue mt-0.5" />
+                <div>
+                  <p className="text-sm text-white font-semibold">Você está no período de teste grátis.</p>
+                  <p className="text-[12px] text-slate-300 mt-0.5">
+                    A primeira cobrança será em {formatDate(sub.data.trial_ends_at)} pela forma de pagamento selecionada.
+                  </p>
+                </div>
+              </section>
+            )}
 
             <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
               <div className="flex items-center gap-2 mb-4">

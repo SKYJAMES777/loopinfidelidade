@@ -20,6 +20,8 @@ export type Subscription = {
   current_period_start: string;
   current_period_end: string;
   canceled_at: string | null;
+  whatsapp_addon: boolean;
+  trial_ends_at: string | null;
   plan: Plan | null;
 };
 
@@ -28,12 +30,17 @@ export type Invoice = {
   plan_id: string | null;
   amount_cents: number;
   status: "paid" | "pending" | "failed";
-  payment_method: "pix" | "card" | string;
+  payment_method: "pix_auto" | "card" | string;
   paid_at: string | null;
   created_at: string;
+  whatsapp_addon?: boolean;
 };
 
-const PAYMENT_METHODS = ["pix", "card"] as const;
+const PAYMENT_METHODS = ["card", "pix_auto"] as const;
+
+// Add-on CRM WhatsApp — preço fixo mensal (R$ 49,90)
+export const WHATSAPP_ADDON_CENTS = 4990;
+export const TRIAL_DAYS = 7;
 
 function publicClient() {
   return createClient<Database>(
@@ -68,7 +75,7 @@ export const getMySubscription = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<Subscription | null> => {
     const { data, error } = await context.supabase
       .from("subscriptions")
-      .select("id, plan_id, status, payment_method, current_period_start, current_period_end, canceled_at, plan:plans(id, name, card_limit, price_cents, sort_order)")
+      .select("id, plan_id, status, payment_method, current_period_start, current_period_end, canceled_at, whatsapp_addon, trial_ends_at, plan:plans(id, name, card_limit, price_cents, sort_order)")
       .eq("user_id", context.userId)
       .maybeSingle();
     if (error) {
@@ -86,7 +93,7 @@ export const listMyInvoices = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<Invoice[]> => {
     const { data, error } = await context.supabase
       .from("invoices")
-      .select("id, plan_id, amount_cents, status, payment_method, paid_at, created_at")
+      .select("id, plan_id, amount_cents, status, payment_method, paid_at, created_at, whatsapp_addon")
       .eq("user_id", context.userId)
       .order("created_at", { ascending: false });
     if (error) {
@@ -102,6 +109,7 @@ export const listMyInvoices = createServerFn({ method: "GET" })
 const checkoutSchema = z.object({
   plan_id: z.string().min(1).max(40),
   payment_method: z.enum(PAYMENT_METHODS),
+  whatsapp_addon: z.boolean().optional().default(false),
 });
 
 export const subscribeToPlan = createServerFn({ method: "POST" })
@@ -109,8 +117,6 @@ export const subscribeToPlan = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => checkoutSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    // Subscription/invoice writes bypass RLS because the policies restrict
-    // these tables to the service role (clients cannot fabricate invoices).
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { data: plan, error: planErr } = await supabase
@@ -124,13 +130,21 @@ export const subscribeToPlan = createServerFn({ method: "POST" })
     }
 
     const now = new Date();
-    const nextPeriod = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-
+    // Existing subs: skip trial. New subs: 7-day grátis.
     const { data: existing } = await supabaseAdmin
       .from("subscriptions")
-      .select("id")
+      .select("id, trial_ends_at")
       .eq("user_id", userId)
       .maybeSingle();
+
+    const isNew = !existing;
+    const trialEnds = isNew ? new Date(now.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000) : null;
+    const periodStart = now;
+    const periodEnd = isNew
+      ? new Date(trialEnds!.getTime() + 30 * 24 * 60 * 60 * 1000)
+      : new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const status: "trial" | "active" = isNew ? "trial" : "active";
+    const totalCents = plan.price_cents + (data.whatsapp_addon ? WHATSAPP_ADDON_CENTS : 0);
 
     let subscriptionId: string;
     if (existing) {
@@ -140,8 +154,9 @@ export const subscribeToPlan = createServerFn({ method: "POST" })
           plan_id: plan.id,
           status: "active",
           payment_method: data.payment_method,
-          current_period_start: now.toISOString(),
-          current_period_end: nextPeriod.toISOString(),
+          whatsapp_addon: data.whatsapp_addon,
+          current_period_start: periodStart.toISOString(),
+          current_period_end: periodEnd.toISOString(),
           canceled_at: null,
         })
         .eq("id", existing.id)
@@ -155,10 +170,12 @@ export const subscribeToPlan = createServerFn({ method: "POST" })
         .insert({
           user_id: userId,
           plan_id: plan.id,
-          status: "active",
+          status,
           payment_method: data.payment_method,
-          current_period_start: now.toISOString(),
-          current_period_end: nextPeriod.toISOString(),
+          whatsapp_addon: data.whatsapp_addon,
+          trial_ends_at: trialEnds?.toISOString() ?? null,
+          current_period_start: periodStart.toISOString(),
+          current_period_end: periodEnd.toISOString(),
         })
         .select("id")
         .single();
@@ -166,22 +183,65 @@ export const subscribeToPlan = createServerFn({ method: "POST" })
       subscriptionId = created.id;
     }
 
-    // Espelha o plano atual em profiles.plan para o sistema atual
     await supabase.from("profiles").update({ plan: plan.id }).eq("id", userId);
 
-    // Cria fatura paga (mock)
+    // Mock: trial → fatura pendente (cobrada após o teste). Sem trial → paga.
     const { error: invErr } = await supabaseAdmin.from("invoices").insert({
       user_id: userId,
       subscription_id: subscriptionId,
       plan_id: plan.id,
-      amount_cents: plan.price_cents,
-      status: "paid",
+      amount_cents: totalCents,
+      status: isNew ? "pending" : "paid",
       payment_method: data.payment_method,
-      paid_at: now.toISOString(),
+      whatsapp_addon: data.whatsapp_addon,
+      paid_at: isNew ? null : now.toISOString(),
+      due_at: isNew ? trialEnds!.toISOString() : null,
     });
     if (invErr) console.error("[billing] invoice insert", invErr);
 
-    return { ok: true, subscriptionId };
+    return { ok: true, subscriptionId, trial: isNew, trial_ends_at: trialEnds?.toISOString() ?? null };
+  });
+
+/* ------------------------------------------------------------------ */
+/* Alterar forma de pagamento                                          */
+/* ------------------------------------------------------------------ */
+const paymentMethodSchema = z.object({ payment_method: z.enum(PAYMENT_METHODS) });
+
+export const updatePaymentMethod = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => paymentMethodSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
+      .from("subscriptions")
+      .update({ payment_method: data.payment_method })
+      .eq("user_id", context.userId);
+    if (error) {
+      console.error("[billing] updatePaymentMethod", error);
+      throw new Error("Não foi possível atualizar a forma de pagamento.");
+    }
+    return { ok: true };
+  });
+
+/* ------------------------------------------------------------------ */
+/* Add-on CRM WhatsApp: contratar / cancelar                          */
+/* ------------------------------------------------------------------ */
+const addonSchema = z.object({ enabled: z.boolean() });
+
+export const setWhatsappAddon = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => addonSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
+      .from("subscriptions")
+      .update({ whatsapp_addon: data.enabled })
+      .eq("user_id", context.userId);
+    if (error) {
+      console.error("[billing] setWhatsappAddon", error);
+      throw new Error("Não foi possível atualizar o módulo CRM WhatsApp.");
+    }
+    return { ok: true };
   });
 
 /* ------------------------------------------------------------------ */

@@ -86,7 +86,7 @@ function PlansPage() {
         )}
 
         <p className="text-center text-xs text-slate-500 mt-10">
-          Pagamentos aceitos: PIX · Cartão de crédito.
+          Cartão de Crédito · PIX Automático · 7 dias grátis · Cancele quando quiser.
         </p>
       </section>
 
