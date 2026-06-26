@@ -1,8 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { QrCode, Download, Share2, Smartphone, UserPlus, X, Sparkles } from "lucide-react";
+import { QrCode, Download, Share2, Smartphone, UserPlus, X, Sparkles, Link as LinkIcon, FileText, Copy } from "lucide-react";
 import QRCode from "qrcode";
+import jsPDF from "jspdf";
 import { toast } from "sonner";
 import { TopBar } from "@/components/loopin/TopBar";
 import { PageHeader } from "@/components/loopin/PageHeader";
@@ -55,6 +56,30 @@ function QrPage() {
     a.href = url;
     a.download = `loopin-${data.code}.png`;
     a.click();
+  };
+
+  const downloadPdf = async () => {
+    if (!data) return;
+    try {
+      const dataUrl = await QRCode.toDataURL(data.enrollUrl, { width: 600, margin: 1 });
+      const pdf = new jsPDF({ unit: "pt", format: "a4" });
+      const pageW = pdf.internal.pageSize.getWidth();
+      pdf.setFontSize(20);
+      pdf.text(data.establishmentName || "Programa de Fidelidade", pageW / 2, 80, { align: "center" });
+      pdf.setFontSize(12);
+      pdf.text("Escaneie o QR Code para participar", pageW / 2, 110, { align: "center" });
+      const size = 320;
+      pdf.addImage(dataUrl, "PNG", (pageW - size) / 2, 160, size, size);
+      pdf.setFontSize(10);
+      pdf.text(data.enrollUrl, pageW / 2, 520, { align: "center" });
+      pdf.save(`loopin-${data.code}.pdf`);
+    } catch (e) { console.error(e); toast.error("Falha ao gerar PDF."); }
+  };
+
+  const copyLink = async () => {
+    if (!data) return;
+    try { await navigator.clipboard.writeText(data.enrollUrl); toast.success("Link copiado!"); }
+    catch { toast.error("Não foi possível copiar."); }
   };
 
   const share = async () => {
@@ -113,13 +138,12 @@ function QrPage() {
                 <p className="text-xs text-red-500 text-center px-3">{errorMsg ?? "Falha ao carregar"}</p>
               )}
             </div>
-            <p className="text-center text-xs text-slate-500 mt-4 break-all">{data?.enrollUrl ?? "—"}</p>
             <div className="grid grid-cols-2 gap-3 mt-6">
               <button onClick={download} disabled={!data} className="flex items-center justify-center gap-2 py-3 rounded-xl bg-white text-space-950 text-sm font-semibold hover:bg-slate-200 transition disabled:opacity-50">
-                <Download className="size-4" /> Baixar
+                <Download className="size-4" /> PNG
               </button>
-              <button onClick={share} disabled={!data} className="flex items-center justify-center gap-2 py-3 rounded-xl bg-white/5 border border-white/10 text-sm text-white hover:bg-white/10 transition disabled:opacity-50">
-                <Share2 className="size-4" /> Compartilhar
+              <button onClick={downloadPdf} disabled={!data} className="flex items-center justify-center gap-2 py-3 rounded-xl bg-white/5 border border-white/10 text-sm text-white hover:bg-white/10 transition disabled:opacity-50">
+                <FileText className="size-4" /> PDF
               </button>
             </div>
           </div>
@@ -143,6 +167,41 @@ function QrPage() {
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* Link permanente de cadastro --------------------------------- */}
+        <div className="p-6 sm:p-8 rounded-3xl bg-white/[0.03] border border-white/5 space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="size-10 rounded-xl bg-accent-neon/15 grid place-items-center">
+              <LinkIcon className="size-5 text-accent-neon" />
+            </div>
+            <div>
+              <h3 className="text-white font-semibold">Link permanente de cadastro</h3>
+              <p className="text-xs text-slate-400">Compartilhe nas redes sociais, WhatsApp, e-mail, SMS ou site.</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 bg-space-950 border border-white/10 rounded-xl px-4 py-3">
+            <code className="flex-1 text-sm text-slate-200 truncate">{data?.enrollUrl ?? "—"}</code>
+            <button onClick={copyLink} disabled={!data} className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 text-xs text-white hover:bg-white/15 disabled:opacity-50">
+              <Copy className="size-3.5" /> Copiar
+            </button>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <button onClick={share} disabled={!data} className="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white hover:bg-white/10 transition disabled:opacity-50">
+              <Share2 className="size-4" /> Compartilhar
+            </button>
+            <a href={data ? `https://wa.me/?text=${encodeURIComponent("Cadastre-se no nosso programa de fidelidade: " + data.enrollUrl)}` : "#"}
+               target="_blank" rel="noreferrer"
+               className={"flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white hover:bg-white/10 transition " + (data ? "" : "opacity-50 pointer-events-none")}>
+              WhatsApp
+            </a>
+            <button onClick={download} disabled={!data} className="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white hover:bg-white/10 transition disabled:opacity-50">
+              <Download className="size-4" /> QR PNG
+            </button>
+            <button onClick={downloadPdf} disabled={!data} className="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white hover:bg-white/10 transition disabled:opacity-50">
+              <FileText className="size-4" /> QR PDF
+            </button>
           </div>
         </div>
       </div>
@@ -218,9 +277,10 @@ function AddPointsScanModal({ code, onClose, addPoints }: {
   );
 }
 
-function EnrollModal({ open, onClose, enroll }: { open: boolean; onClose: () => void; enroll: (args: { data: { name: string; phone: string } }) => Promise<OwnerEnrollResult> }) {
+function EnrollModal({ open, onClose, enroll }: { open: boolean; onClose: () => void; enroll: (args: { data: { name: string; cpf: string; email: string } }) => Promise<OwnerEnrollResult> }) {
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
+  const [cpf, setCpf] = useState("");
+  const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<OwnerEnrollResult | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -239,7 +299,7 @@ function EnrollModal({ open, onClose, enroll }: { open: boolean; onClose: () => 
     if (busy) return;
     setBusy(true);
     try {
-      const r = await enroll({ data: { name: name.trim(), phone: phone.trim() } });
+      const r = await enroll({ data: { name: name.trim(), cpf: cpf.trim(), email: email.trim() } });
       setResult(r);
       toast.success("Cliente cadastrado!");
     } catch (err) {
@@ -250,7 +310,7 @@ function EnrollModal({ open, onClose, enroll }: { open: boolean; onClose: () => 
     }
   };
 
-  const close = () => { setName(""); setPhone(""); setResult(null); onClose(); };
+  const close = () => { setName(""); setCpf(""); setEmail(""); setResult(null); onClose(); };
 
   const download = () => {
     if (!canvasRef.current || !result) return;
@@ -274,12 +334,16 @@ function EnrollModal({ open, onClose, enroll }: { open: boolean; onClose: () => 
               <p className="text-xs text-slate-400 mt-1">Geramos um QR Code único do cartão Wallet deste cliente.</p>
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs text-slate-400">Nome</label>
+              <label className="text-xs text-slate-400">Nome completo</label>
               <input value={name} onChange={(e) => setName(e.target.value)} required minLength={2} className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white outline-none focus:border-accent-blue/60" />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs text-slate-400">Telefone (WhatsApp)</label>
-              <input value={phone} onChange={(e) => setPhone(e.target.value)} required inputMode="tel" placeholder="(11) 99999-9999" className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white outline-none focus:border-accent-blue/60" />
+              <label className="text-xs text-slate-400">CPF</label>
+              <input value={cpf} onChange={(e) => setCpf(maskCpfClient(e.target.value))} required inputMode="numeric" maxLength={14} placeholder="000.000.000-00" className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white outline-none focus:border-accent-blue/60" />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs text-slate-400">E-mail</label>
+              <input value={email} onChange={(e) => setEmail(e.target.value)} required type="email" placeholder="cliente@email.com" className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white outline-none focus:border-accent-blue/60" />
             </div>
             <button type="submit" disabled={busy} className="w-full py-3 rounded-xl bg-white text-space-950 text-sm font-semibold hover:bg-slate-200 transition disabled:opacity-50">
               {busy ? "Cadastrando…" : "Criar cartão"}
@@ -295,11 +359,19 @@ function EnrollModal({ open, onClose, enroll }: { open: boolean; onClose: () => 
             <p className="text-[11px] text-slate-500 break-all">{result.customerCode}</p>
             <div className="grid grid-cols-2 gap-3">
               <button onClick={download} className="py-3 rounded-xl bg-white text-space-950 text-sm font-semibold hover:bg-slate-200 transition">Baixar QR</button>
-              <button onClick={() => { setName(""); setPhone(""); setResult(null); }} className="py-3 rounded-xl bg-white/5 border border-white/10 text-sm text-white hover:bg-white/10 transition">Novo</button>
+              <button onClick={() => { setName(""); setCpf(""); setEmail(""); setResult(null); }} className="py-3 rounded-xl bg-white/5 border border-white/10 text-sm text-white hover:bg-white/10 transition">Novo</button>
             </div>
           </div>
         )}
       </div>
     </div>
   );
+}
+
+function maskCpfClient(v: string): string {
+  const d = v.replace(/\D/g, "").slice(0, 11);
+  if (d.length <= 3) return d;
+  if (d.length <= 6) return `${d.slice(0, 3)}.${d.slice(3)}`;
+  if (d.length <= 9) return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6)}`;
+  return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
 }
