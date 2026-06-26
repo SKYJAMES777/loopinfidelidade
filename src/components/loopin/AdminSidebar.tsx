@@ -76,7 +76,7 @@ function AdminSidebarImpl() {
             <AlertDialogHeader>
               <AlertDialogTitle>Deseja sair?</AlertDialogTitle>
               <AlertDialogDescription className="text-slate-400">
-                Você será redirecionado para a página inicial do Loopin Admin.
+                Você será desconectado do painel.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -85,9 +85,12 @@ function AdminSidebarImpl() {
               </AlertDialogCancel>
               <AlertDialogAction
                 className="bg-accent-orange text-white hover:bg-accent-orange/90"
-                onClick={() => navigate({ to: "/admin/dashboard" })}
+                onClick={async () => {
+                  await logout();
+                  void navigate({ to: "/admin/login", replace: true });
+                }}
               >
-                Ir para início
+                Sair
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
