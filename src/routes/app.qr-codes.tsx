@@ -153,23 +153,25 @@ function QrPage() {
             </div>
           </div>
 
-          <div className="p-8 rounded-3xl bg-white/[0.03] border border-white/5 flex flex-col">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="size-10 rounded-xl bg-accent-orange/15 grid place-items-center">
-                <Smartphone className="size-5 text-accent-orange" />
+          <div className="p-6 sm:p-8 rounded-3xl bg-white/[0.03] border border-white/5 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center gap-3 mb-6">
+                <div className="size-10 rounded-xl bg-accent-orange/15 grid place-items-center">
+                  <Smartphone className="size-5 text-accent-orange" />
+                </div>
+                <div>
+                  <h3 className="text-white font-semibold">Leitor de cartão</h3>
+                  <p className="text-xs text-slate-400">Escaneie o QR do cliente para abrir o cartão</p>
+                </div>
               </div>
-              <div>
-                <h3 className="text-white font-semibold">Leitor de cartão</h3>
-                <p className="text-xs text-slate-400">Escaneie o QR do cliente para abrir o cartão</p>
-              </div>
-            </div>
-            <div className="rounded-3xl border border-dashed border-white/10 p-8 text-center flex-1 grid place-items-center">
-              <div>
-                <p className="text-slate-300 text-sm mb-2">Modo leitor</p>
-                <p className="text-xs text-slate-500 mb-6">Abra a câmera para ler o QR Code do cartão Wallet do cliente.</p>
-                <button onClick={() => setScannerOpen(true)} className="inline-flex items-center gap-2 px-5 py-3 bg-white text-space-950 text-sm font-semibold rounded-full hover:bg-slate-200 transition">
-                  <QrCode className="size-4" /> Abrir leitor
-                </button>
+              <div className="rounded-3xl border border-dashed border-white/10 p-6 sm:p-8 text-center min-h-[280px] sm:min-h-[320px] flex items-center justify-center">
+                <div>
+                  <p className="text-slate-300 text-sm mb-2">Modo leitor</p>
+                  <p className="text-xs text-slate-500 mb-6 max-w-[240px] mx-auto">Abra a câmera para ler o QR Code do cartão Wallet do cliente.</p>
+                  <button onClick={() => setScannerOpen(true)} className="inline-flex items-center gap-2 px-5 py-3 bg-white text-space-950 text-sm font-semibold rounded-full hover:bg-slate-200 transition">
+                    <QrCode className="size-4" /> Abrir leitor
+                  </button>
+                </div>
               </div>
             </div>
           </div>
