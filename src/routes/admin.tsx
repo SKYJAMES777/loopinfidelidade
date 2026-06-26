@@ -9,8 +9,9 @@ export const Route = createFileRoute("/admin")({
   beforeLoad: async ({ location }) => {
     if (location.pathname === "/admin/login") return;
     const { supabase } = await import("@/integrations/supabase/client");
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/admin/login", replace: true });
+    // Leitura local da sessão (zero rede). O servidor revalida em cada server fn.
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) throw redirect({ to: "/admin/login", replace: true });
   },
   head: () => ({ meta: [{ title: "Super Admin — Loopin" }] }),
   component: AdminLayout,
