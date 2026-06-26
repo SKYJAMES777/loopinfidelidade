@@ -1,4 +1,4 @@
-import { createFileRoute, Link, Navigate, useSearch } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate, useSearch, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { motion } from "motion/react";
 import { ArrowRight, Mail, Lock, Store, User, Loader2 } from "lucide-react";
