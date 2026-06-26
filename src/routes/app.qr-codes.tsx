@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/loopin/PageHeader";
 import { QrScannerModal } from "@/components/loopin/QrScannerModal";
 import { getOrCreateStoreQr, type StoreQrSnapshot } from "@/lib/qr.functions";
 import { enrollCustomerByOwner, addPointsByCustomerCode, type OwnerEnrollResult, type AddPointsResult } from "@/lib/enrollment.functions";
+import { validateVoucher, consumeVoucher, type VoucherCheck } from "@/lib/vouchers.functions";
 
 export const Route = createFileRoute("/app/qr-codes")({
   ssr: false,
@@ -21,12 +22,15 @@ function QrPage() {
   const fetchQr = useServerFn(getOrCreateStoreQr);
   const enroll = useServerFn(enrollCustomerByOwner);
   const addPoints = useServerFn(addPointsByCustomerCode);
+  const checkVoucher = useServerFn(validateVoucher);
+  const useVoucher = useServerFn(consumeVoucher);
   const [data, setData] = useState<StoreQrSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [enrollOpen, setEnrollOpen] = useState(false);
   const [scannedCode, setScannedCode] = useState<string | null>(null);
+  const [voucherCheck, setVoucherCheck] = useState<{ check: VoucherCheck; token: string } | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const navigate = useNavigate();
 
@@ -93,13 +97,26 @@ function QrPage() {
   const onScanned = (text: string) => {
     setScannerOpen(false);
     try {
-      // 1. QR do cliente (formato "c-...") → abrir modal de transferir pontos
-      const customerMatch = text.match(/(c-[a-z0-9-]+)/i);
+      const t = text.trim();
+      // 1. Novo padrão LOOPIN:V:<uuid> → voucher
+      if (/^LOOPIN:V:/i.test(t)) {
+        checkVoucher({ data: { token: t } })
+          .then((check) => setVoucherCheck({ check, token: t }))
+          .catch((e) => toast.error(e instanceof Error ? e.message : "Falha"));
+        return;
+      }
+      // 2. Novo padrão LOOPIN:C:<uuid> → cartão do cliente (transferir pontos)
+      if (/^LOOPIN:C:/i.test(t)) {
+        const m = t.match(/([0-9a-f-]{36})/i);
+        if (m) { setScannedCode("LOOPIN:C:" + m[1]); return; }
+      }
+      // 3. Legado: customer code c-...
+      const customerMatch = t.match(/(c-[a-z0-9-]+)/i);
       if (customerMatch) { setScannedCode(customerMatch[1]); return; }
-      // 2. URL com /card/<uuid>
-      const cardMatch = text.match(/\/card\/([0-9a-f-]{36})/i);
+      // 4. URL /card/<uuid> → abrir landing
+      const cardMatch = t.match(/\/card\/([0-9a-f-]{36})/i);
       if (cardMatch) { navigate({ to: "/card/$id", params: { id: cardMatch[1] } }); return; }
-      if (/^[0-9a-f-]{36}$/i.test(text)) { navigate({ to: "/card/$id", params: { id: text } }); return; }
+      if (/^[0-9a-f-]{36}$/i.test(t)) { navigate({ to: "/card/$id", params: { id: t } }); return; }
       toast.error("QR Code não reconhecido.");
     } catch (e) { console.error(e); }
   };
@@ -216,7 +233,54 @@ function QrPage() {
       <QrScannerModal open={scannerOpen} onClose={() => setScannerOpen(false)} onResult={onScanned} />
       <EnrollModal open={enrollOpen} onClose={() => setEnrollOpen(false)} enroll={enroll} />
       <AddPointsScanModal code={scannedCode} onClose={() => setScannedCode(null)} addPoints={addPoints} />
+      <VoucherValidationModal state={voucherCheck} onClose={() => setVoucherCheck(null)} useVoucher={useVoucher} />
     </>
+  );
+}
+
+function VoucherValidationModal({ state, onClose, useVoucher }: {
+  state: { check: VoucherCheck; token: string } | null;
+  onClose: () => void;
+  useVoucher: (args: { data: { voucherId: string } }) => Promise<{ ok: boolean }>;
+}) {
+  const [busy, setBusy] = useState(false);
+  if (!state) return null;
+  const { check } = state;
+  const confirm = async () => {
+    if (!check.voucher) return;
+    setBusy(true);
+    try {
+      await useVoucher({ data: { voucherId: check.voucher.id } });
+      toast.success("Voucher validado!", { description: check.voucher.rewardName });
+      onClose();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Falha"); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className="fixed inset-0 z-50 bg-black/80 grid place-items-center p-4" onClick={onClose}>
+      <div className="relative w-full max-w-md bg-space-900 rounded-3xl p-6 border border-white/10" onClick={(e) => e.stopPropagation()}>
+        <button onClick={onClose} className="absolute top-4 right-4 size-9 grid place-items-center rounded-full bg-white/5 hover:bg-white/10 text-white"><X className="size-4" /></button>
+        {check.ok && check.voucher ? (
+          <>
+            <div className="flex items-center gap-2 text-accent-neon font-semibold"><Sparkles className="size-4" /> Voucher válido</div>
+            <div className="mt-4 p-4 rounded-xl bg-white/[0.03] border border-white/10 space-y-1">
+              <div className="text-lg font-bold text-white">{check.voucher.rewardName}</div>
+              <div className="text-sm text-slate-400">Cliente: {check.voucher.customerName}</div>
+              <div className="text-xs text-slate-500">{check.voucher.costPoints} pts · Válido até {new Date(check.voucher.expiresAt).toLocaleDateString("pt-BR")}</div>
+            </div>
+            <button disabled={busy} onClick={confirm} className="w-full mt-4 py-3 rounded-xl bg-white text-space-950 text-sm font-semibold hover:bg-slate-200 transition disabled:opacity-50">
+              {busy ? "Validando…" : "Confirmar utilização"}
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="text-red-300 font-semibold">Voucher inválido</div>
+            <p className="text-sm text-slate-400 mt-2">{check.reason ?? "Não foi possível validar este voucher."}</p>
+            <button onClick={onClose} className="w-full mt-4 py-3 rounded-xl bg-white/10 text-white text-sm font-semibold hover:bg-white/15 transition">Fechar</button>
+          </>
+        )}
+      </div>
+    </div>
   );
 }
 
