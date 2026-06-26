@@ -207,7 +207,8 @@ export const reactivateMySubscription = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const now = new Date();
     const nextPeriod = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-    const { error } = await context.supabase
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
       .from("subscriptions")
       .update({
         status: "active",
