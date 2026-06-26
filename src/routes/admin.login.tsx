@@ -19,9 +19,8 @@ const schema = z.object({
 });
 
 function AdminLogin() {
-  const { user, loading, initialized, signIn, signUp } = useAuth();
+  const { user, loading, initialized, signIn } = useAuth();
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -71,27 +70,13 @@ function AdminLogin() {
     if (!parsed.success) return toast.error(parsed.error.issues[0].message);
     setBusy(true);
     try {
-      if (mode === "signup") {
-        // Authorization is enforced server-side by the handle_new_user trigger,
-        // which only grants SUPER_ADMIN to a hardcoded staff allowlist.
-        // Any other email signing up here is silently created as ESTABLISHMENT.
-        const { error } = await signUp({
-          email: parsed.data.email,
-          password: parsed.data.password,
-          name: "Loopin Admin",
-          expectedRole: "SUPER_ADMIN",
-        });
-        if (error) return toast.error(error);
-        toast.success("Conta criada. Se seu e-mail estiver autorizado, o acesso de Super Admin será aplicado automaticamente.");
-      } else {
-        const { error } = await signIn(parsed.data.email, parsed.data.password);
-        if (error) return toast.error(error);
-        toast.success("Bem-vindo de volta");
-        
-        // Redirecionamento explícito e imediato pós-login
-        console.log("[auth] login de admin bem-sucedido, redirecionando imediatamente para /admin/dashboard");
-        void navigate({ to: "/admin/dashboard", replace: true });
-      }
+      const { error } = await signIn(parsed.data.email, parsed.data.password);
+      if (error) return toast.error(error);
+      toast.success("Bem-vindo de volta");
+      
+      // Redirecionamento explícito e imediato pós-login
+      console.log("[auth] login de admin bem-sucedido, redirecionando imediatamente para /admin/dashboard");
+      void navigate({ to: "/admin/dashboard", replace: true });
     } finally {
       setBusy(false);
     }
@@ -117,12 +102,10 @@ function AdminLogin() {
           <ShieldCheck className="size-3" /> Acesso Super Admin
         </div>
         <h1 className="text-3xl font-bold text-white tracking-tight">
-          {mode === "login" ? "Painel Loopin" : "Criar Super Admin"}
+          Painel Loopin
         </h1>
         <p className="text-sm text-slate-400 mt-2">
-          {mode === "login"
-            ? "Acesso restrito ao time Loopin (estabelecimentos, planos e cobranças)."
-            : "Apenas admin@loopin.com pode ser registrado como Super Admin."}
+          Acesso restrito ao time Loopin (estabelecimentos, planos e cobranças).
         </p>
 
         <form onSubmit={handleSubmit} className="mt-8 space-y-3">
@@ -139,10 +122,10 @@ function AdminLogin() {
             <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-slate-500" />
             <input
               type="password" required minLength={8}
-              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              autoComplete="current-password"
               value={password} onChange={(e) => setPassword(e.target.value)}
               className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/[0.03] border border-white/10 text-white text-sm outline-none focus:border-accent-orange/50 focus:bg-white/[0.05] transition placeholder:text-slate-500"
-              placeholder={mode === "login" ? "Sua senha" : "Mín. 8 caracteres"}
+              placeholder="Sua senha"
             />
           </div>
           <button
@@ -150,18 +133,13 @@ function AdminLogin() {
             className="w-full mt-2 flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-white text-space-950 text-sm font-semibold hover:bg-slate-200 transition active:scale-[0.99] disabled:opacity-60"
           >
             {busy ? <Loader2 className="size-4 animate-spin" /> : <>
-              {mode === "login" ? "Entrar no painel" : "Criar conta admin"} <ArrowRight className="size-4" />
+              Entrar no painel <ArrowRight className="size-4" />
             </>}
           </button>
         </form>
 
-        <div className="mt-4 flex items-center justify-between text-xs">
-          <button onClick={() => setMode(mode === "login" ? "signup" : "login")} className="text-accent-orange hover:underline">
-            {mode === "login" ? "Primeira vez? Criar conta admin" : "Já tenho conta — entrar"}
-          </button>
-          {mode === "login" && (
-            <button onClick={handleReset} className="text-slate-400 hover:text-white">Esqueci minha senha</button>
-          )}
+        <div className="mt-4 flex items-center justify-end text-xs">
+          <button type="button" onClick={handleReset} className="text-slate-400 hover:text-white">Esqueci minha senha</button>
         </div>
 
         <p className="mt-6 text-xs text-slate-500 text-center">
