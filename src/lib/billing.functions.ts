@@ -42,6 +42,32 @@ const PAYMENT_METHODS = ["card", "pix_auto"] as const;
 export const WHATSAPP_ADDON_CENTS = 4990;
 export const TRIAL_DAYS = 7;
 
+export type SubscriptionStatus = "trial" | "active" | "pending" | "suspended" | "cancelled";
+export const ALLOWED_ACCESS_STATUSES: SubscriptionStatus[] = ["trial", "active"];
+export const BLOCKED_ACCESS_STATUSES: SubscriptionStatus[] = ["pending", "suspended", "cancelled"];
+
+/* ------------------------------------------------------------------ */
+/* Status leve da assinatura — usado pelo AuthGuard do estabelecimento */
+/* ------------------------------------------------------------------ */
+export const getMySubscriptionStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<{ status: SubscriptionStatus | null; trial_ends_at: string | null }> => {
+    const { data, error } = await context.supabase
+      .from("subscriptions")
+      .select("status, trial_ends_at")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (error) {
+      console.error("[billing] getMySubscriptionStatus", error);
+      return { status: null, trial_ends_at: null };
+    }
+    if (!data) return { status: null, trial_ends_at: null };
+    return {
+      status: (data as { status: SubscriptionStatus }).status,
+      trial_ends_at: (data as { trial_ends_at: string | null }).trial_ends_at,
+    };
+  });
+
 function publicClient() {
   return createClient<Database>(
     process.env.SUPABASE_URL!,
