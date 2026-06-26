@@ -456,6 +456,7 @@ export type Database = {
       wallet_cards: {
         Row: {
           created_at: string
+          customer_cpf: string | null
           customer_email: string | null
           customer_name: string
           customer_phone: string | null
@@ -468,6 +469,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          customer_cpf?: string | null
           customer_email?: string | null
           customer_name: string
           customer_phone?: string | null
@@ -480,6 +482,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          customer_cpf?: string | null
           customer_email?: string | null
           customer_name?: string
           customer_phone?: string | null
