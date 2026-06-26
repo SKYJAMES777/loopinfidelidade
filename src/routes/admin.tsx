@@ -20,6 +20,11 @@ function AdminLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isLoginRoute = pathname === "/admin/login";
 
+  // Se o caminho não começar com /admin (ex: transição para /app/login), evitar executar o AuthGuard
+  if (!pathname.startsWith("/admin")) {
+    return <Outlet />;
+  }
+
   if (isLoginRoute) {
     return (
       <div className="min-h-screen relative bg-space-950">
