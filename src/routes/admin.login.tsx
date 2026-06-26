@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Navigate, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "motion/react";
 import { ArrowRight, Mail, Lock, ShieldCheck, Loader2 } from "lucide-react";
 import { z } from "zod";
@@ -25,30 +25,14 @@ function AdminLogin() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // Redirecionamento reativo para garantir que nunca permaneça em /admin/login se autenticado
-  const hasUser = !!user;
-  const userRole = user?.role;
-  const userEnabled = user?.enabled;
-  
-  useState(() => {
-    // Efeito de montagem inicial ou mudança de estado de usuário
-    if (user) {
-      const destination = user.role === "SUPER_ADMIN" ? "/admin/dashboard" : routeForRole(user.role);
-      console.log("[auth] usuário autenticado em /admin/login, redirecionando via estado", { destino: destination, papel: user.role });
+  // Redirecionamento reativo para garantir que nunca permaneça em uma tela de login incompatível
+  useEffect(() => {
+    if (initialized && user) {
+      const destination = user.role === "SUPER_ADMIN" ? "/admin/dashboard" : "/app/dashboard";
+      console.log("[auth] usuário autenticado em /admin/login, redirecionando via useEffect", { destino: destination, papel: user.role });
       void navigate({ to: destination, replace: true });
     }
-  });
-
-  const [lastUserJson, setLastUserJson] = useState(JSON.stringify(user));
-  const currentUserJson = JSON.stringify(user);
-  if (currentUserJson !== lastUserJson) {
-    setLastUserJson(currentUserJson);
-    if (user) {
-      const destination = user.role === "SUPER_ADMIN" ? "/admin/dashboard" : routeForRole(user.role);
-      console.log("[auth] usuário autenticado em /admin/login, redirecionando via render", { destino: destination, papel: user.role });
-      void navigate({ to: destination, replace: true });
-    }
-  }
+  }, [initialized, user, navigate]);
 
   if (!initialized) {
     return (
@@ -59,7 +43,7 @@ function AdminLogin() {
   }
 
   if (user) {
-    const destination = user.role === "SUPER_ADMIN" ? "/admin/dashboard" : routeForRole(user.role);
+    const destination = user.role === "SUPER_ADMIN" ? "/admin/dashboard" : "/app/dashboard";
     console.log("[auth] usuário autenticado em /admin/login, redirecionando via Navigate", { destino: destination, papel: user.role });
     return <Navigate to={destination} replace />;
   }
@@ -73,10 +57,6 @@ function AdminLogin() {
       const { error } = await signIn(parsed.data.email, parsed.data.password);
       if (error) return toast.error(error);
       toast.success("Bem-vindo de volta");
-      
-      // Redirecionamento explícito e imediato pós-login
-      console.log("[auth] login de admin bem-sucedido, redirecionando imediatamente para /admin/dashboard");
-      void navigate({ to: "/admin/dashboard", replace: true });
     } finally {
       setBusy(false);
     }
