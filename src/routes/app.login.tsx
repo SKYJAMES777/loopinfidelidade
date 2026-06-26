@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Navigate, useSearch, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "motion/react";
-import { ArrowRight, Mail, Lock, Store, User, Loader2 } from "lucide-react";
+import { ArrowRight, Mail, Lock, Store, User, Loader2, ShieldCheck } from "lucide-react";
 import { z } from "zod";
 import { Logo } from "@/components/loopin/Logo";
 import { WalletCard } from "@/components/loopin/WalletCard";
@@ -37,25 +37,20 @@ function AppLogin() {
   const [tenant, setTenant] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // Redirecionamento reativo para garantir que nunca permaneça em /app/login se autenticado
-  const [lastUserJson, setLastUserJson] = useState(JSON.stringify(user));
-  const currentUserJson = JSON.stringify(user);
-  if (currentUserJson !== lastUserJson) {
-    setLastUserJson(currentUserJson);
-    if (user) {
+  // Redirecionamento reativo para garantir que nunca permaneça em uma tela de login incompatível
+  useEffect(() => {
+    if (initialized && user) {
       if (user.role === "ESTABLISHMENT" && search.plan) {
-        console.log("[auth] redirecionando estabelecimento já autenticado com plano via render");
+        console.log("[auth] redirecionando estabelecimento com plano via useEffect");
         void navigate({ to: "/app/checkout", search: { plan: search.plan }, replace: true });
       } else {
-        const destination = user.role === "ESTABLISHMENT" ? "/app/dashboard" : routeForRole(user.role);
-        console.log("[auth] usuário autenticado em /app/login, redirecionando via render", { destino: destination, papel: user.role });
+        const destination = user.role === "SUPER_ADMIN" ? "/admin/dashboard" : "/app/dashboard";
+        console.log("[auth] usuário autenticado em /app/login, redirecionando via useEffect", { destino: destination, papel: user.role });
         void navigate({ to: destination, replace: true });
       }
     }
-  }
+  }, [initialized, user, search.plan, navigate]);
 
-  // Só esconde o formulário enquanto a sessão é hidratada na primeira vez.
-  // Depois de inicializado, mantemos o form acessível mesmo durante refreshes de token.
   if (!initialized) {
     return (
       <div className="min-h-screen grid place-items-center text-sm text-slate-300">
@@ -68,7 +63,7 @@ function AppLogin() {
     if (user.role === "ESTABLISHMENT" && search.plan) {
       return <Navigate to="/app/checkout" search={{ plan: search.plan }} replace />;
     }
-    const destination = user.role === "ESTABLISHMENT" ? "/app/dashboard" : routeForRole(user.role);
+    const destination = user.role === "SUPER_ADMIN" ? "/admin/dashboard" : "/app/dashboard";
     return <Navigate to={destination} replace />;
   }
 
@@ -88,21 +83,12 @@ function AppLogin() {
         });
         if (error) return toast.error(error);
         toast.success("Conta criada. Bem-vindo ao Loopin!");
-        
-        // Redirecionamento explícito após signup
-        console.log("[auth] cadastro de estabelecimento bem-sucedido, redirecionando...");
-        void navigate({ to: "/app/dashboard", replace: true });
       } else {
         const parsed = loginSchema.safeParse({ email, password });
         if (!parsed.success) return toast.error(parsed.error.issues[0].message);
         const { error } = await signIn(parsed.data.email, parsed.data.password);
         if (error) return toast.error(error);
         toast.success("Bem-vindo de volta");
-        
-        // Redirecionamento explícito após login
-        const destination = "/app/dashboard";
-        console.log("[auth] login de estabelecimento bem-sucedido, redirecionando imediatamente para", destination);
-        void navigate({ to: destination, replace: true });
       }
     } finally {
       setBusy(false);
@@ -194,6 +180,13 @@ function AppLogin() {
             {mode === "login" && (
               <button onClick={handleReset} className="text-slate-400 hover:text-white">Esqueci minha senha</button>
             )}
+          </div>
+
+          <div className="mt-6 pt-6 border-t border-white/5 text-xs text-center text-slate-500 flex flex-col gap-2 items-center">
+            <p>Acesso Administrativo:</p>
+            <Link to="/admin/login" className="flex items-center gap-1.5 text-accent-orange hover:underline font-medium">
+              <ShieldCheck className="size-3.5" /> Sou Administrador Loopin
+            </Link>
           </div>
 
           <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.02] p-4 text-xs text-slate-400">
