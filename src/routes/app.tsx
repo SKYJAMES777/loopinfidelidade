@@ -28,13 +28,13 @@ function AppLayout() {
     if (isLoginRoute) return;
     if (!initialized || loading) return;
     if (!user) {
-      console.log("[auth] redirect iniciado", { origin: pathname, destination: "/app/login", reason: "missing_user" });
+      console.log("[auth] redirecionando para login", { origem: pathname, destino: "/app/login", motivo: "sessao_ausente" });
       navigate({ to: "/app/login", replace: true });
       return;
     }
     if (user.role !== "ESTABLISHMENT") {
       const destination = routeForRole(user.role);
-      console.log("[auth] redirect iniciado", { origin: pathname, destination, reason: "wrong_role" });
+      console.log("[auth] redirecionando por papel incorreto", { origem: pathname, destino: destination });
       navigate({ to: destination, replace: true });
       return;
     }
