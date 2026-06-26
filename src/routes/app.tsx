@@ -20,6 +20,11 @@ function AppLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isLoginRoute = pathname === "/app/login";
 
+  // Se o caminho não começar com /app (ex: transição para /admin/login), evitar executar o AuthGuard
+  if (!pathname.startsWith("/app")) {
+    return <Outlet />;
+  }
+
   if (isLoginRoute) {
     return (
       <div className="min-h-screen relative bg-space-950">
