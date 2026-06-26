@@ -93,7 +93,7 @@ function SidebarImpl() {
             <AlertDialogHeader>
               <AlertDialogTitle>Deseja sair?</AlertDialogTitle>
               <AlertDialogDescription className="text-slate-400">
-                Você será redirecionado para a página inicial do Loopin.
+                Você será desconectado do painel.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -102,9 +102,12 @@ function SidebarImpl() {
               </AlertDialogCancel>
               <AlertDialogAction
                 className="bg-accent-orange text-white hover:bg-accent-orange/90"
-                onClick={() => navigate({ to: "/app/dashboard" })}
+                onClick={async () => {
+                  await logout();
+                  void navigate({ to: "/app/login", replace: true });
+                }}
               >
-                Ir para início
+                Sair
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -169,7 +172,7 @@ function SidebarImpl() {
           </div>
         )}
         <button
-          onClick={async () => { await logout(); void navigate({ to: "/app/login", replace: true }); }}
+          onClick={() => setOpen(true)}
           className="mt-2 w-full flex items-center justify-center gap-2 py-2 rounded-lg text-xs text-slate-400 hover:text-white hover:bg-white/5 transition"
         >
           <LogOut className="size-3.5" /> Sair
