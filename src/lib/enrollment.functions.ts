@@ -357,7 +357,7 @@ export const listMyCustomers = createServerFn({ method: "GET" })
       visits: visitsByCard.get(c.id) ?? 0,
       createdAt: c.created_at,
       enabled: c.enabled,
-      tier: tierFromPoints(c.points ?? 0, prefs.tiers),
+      tier: tierFromVisits(visitsByCard.get(c.id) ?? 0, prefs.tiers),
       customerCode: codesByCard.get(c.id) ?? null,
     }));
   });
@@ -443,14 +443,17 @@ export type CustomerDetails = {
   hasMovements: boolean;
 };
 
-function tierFromPoints(points: number, tiers?: { bronze?: number; silver?: number; gold?: number; diamond?: number } | null): CustomerDetails["tier"] {
+// Categoria do cliente é calculada EXCLUSIVAMENTE pela quantidade de visitas
+// registradas em customer_visits. Pontos servem apenas para resgate de prêmios
+// e não influenciam o tier (regra oficial Loopin - FID/CORE).
+function tierFromVisits(visits: number, tiers?: { bronze?: number; silver?: number; gold?: number; diamond?: number } | null): CustomerDetails["tier"] {
   const t = tiers ?? {};
   const diamond = Number(t.diamond ?? 20);
   const gold = Number(t.gold ?? 10);
   const silver = Number(t.silver ?? 5);
-  if (points >= diamond) return "Diamante";
-  if (points >= gold) return "Ouro";
-  if (points >= silver) return "Prata";
+  if (visits >= diamond) return "Diamante";
+  if (visits >= gold) return "Ouro";
+  if (visits >= silver) return "Prata";
   return "Bronze";
 }
 
@@ -504,7 +507,7 @@ export const getCustomerDetails = createServerFn({ method: "GET" })
       lastVisitAt,
       createdAt: card.created_at,
       enabled: card.enabled,
-      tier: tierFromPoints(card.points ?? 0, prefs.tiers),
+      tier: tierFromVisits(visits, prefs.tiers),
       customerCode: qr?.code ?? null,
       hasMovements,
     };
