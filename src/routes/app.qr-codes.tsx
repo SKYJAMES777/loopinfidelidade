@@ -118,7 +118,9 @@ function QrPage() {
       const cardMatch = t.match(/\/card\/([0-9a-f-]{36})/i);
       if (cardMatch) { navigate({ to: "/card/$id", params: { id: cardMatch[1] } }); return; }
       if (/^[0-9a-f-]{36}$/i.test(t)) { navigate({ to: "/card/$id", params: { id: t } }); return; }
-      toast.error("QR Code não reconhecido.");
+      toast.error("QR Code não reconhecido.", {
+        description: "Peça ao cliente para exibir o cartão Loopin ou um voucher válido e tente novamente.",
+      });
     } catch (e) { console.error(e); }
   };
 
