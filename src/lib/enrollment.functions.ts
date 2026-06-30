@@ -199,6 +199,10 @@ const ownerEnrollSchema = z.object({
   name: nameField,
   cpf: cpfField,
   email: emailField,
+  phone: z.string().trim().max(40).optional().nullable().transform((v) => (v ? v : null)),
+  birthDate: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida.").optional().nullable().transform((v) => (v ? v : null)),
+  notes: z.string().trim().max(1000).optional().nullable().transform((v) => (v ? v : null)),
+  enabled: z.boolean().optional().default(true),
 });
 
 export type OwnerEnrollResult = {
@@ -240,8 +244,11 @@ export const enrollCustomerByOwner = createServerFn({ method: "POST" })
           customer_name: data.name,
           customer_cpf: data.cpf,
           customer_email: data.email,
+          customer_phone: data.phone,
+          customer_birth_date: data.birthDate,
+          customer_notes: data.notes,
           points: 0,
-          enabled: true,
+          enabled: data.enabled ?? true,
         })
         .select("id").single();
       if (cardErr) throw new Error("Não foi possível criar o cartão: " + cardErr.message);
