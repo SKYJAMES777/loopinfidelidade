@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, UserPlus, X, Pencil, Trash2, Power, QrCode as QrIcon, Share2, Printer, CreditCard, Plus, MapPin, Eye, MoreVertical, Link2 } from "lucide-react";
+import { Search, UserPlus, X, Pencil, Trash2, Power, QrCode as QrIcon, Share2, Printer, CreditCard, Plus, Eye, MoreVertical, Link2 } from "lucide-react";
 import { TopBar } from "@/components/loopin/TopBar";
 import { PageHeader } from "@/components/loopin/PageHeader";
 import { EmptyState } from "@/components/loopin/EmptyState";
@@ -15,7 +15,6 @@ import {
   setCustomerEnabled,
   deleteCustomer,
   addPointsToCard,
-  registerVisit,
   type CustomerDetails,
   type CustomerRow,
 } from "@/lib/enrollment.functions";
@@ -208,7 +207,6 @@ function ClientesPage() {
                         onView={() => setSelectedId(c.id)}
                         onEdit={() => setSelectedId(c.id)}
                         onAddPoints={() => setPointsFor(c)}
-                        onVisit={refresh}
                         onQr={() => setQrFor(c)}
                       />
                     </td>
@@ -243,7 +241,6 @@ function ClientesPage() {
                   onView={() => setSelectedId(c.id)}
                   onEdit={() => setSelectedId(c.id)}
                   onAddPoints={() => setPointsFor(c)}
-                  onVisit={refresh}
                   onQr={() => setQrFor(c)}
                 />
               </div>
@@ -285,15 +282,13 @@ function ClientesPage() {
 
 // ===================== Ações rápidas inline =================================
 
-function QuickActions({ row, onView, onEdit, onAddPoints, onVisit, onQr }: {
+function QuickActions({ row, onView, onEdit, onAddPoints, onQr }: {
   row: CustomerRow;
   onView: () => void;
   onEdit: () => void;
   onAddPoints: () => void;
-  onVisit: () => void;
   onQr: () => void;
 }) {
-  const visitFn = useServerFn(registerVisit);
   const toggleFn = useServerFn(setCustomerEnabled);
   const removeFn = useServerFn(deleteCustomer);
   const qc = useQueryClient();
@@ -308,19 +303,6 @@ function QuickActions({ row, onView, onEdit, onAddPoints, onVisit, onQr }: {
     window.addEventListener("click", close);
     return () => window.removeEventListener("click", close);
   }, [menu]);
-
-  const doVisit = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (busy) return;
-    setBusy(true);
-    try {
-      await visitFn({ data: { cardId: row.id } });
-      toast.success("Visita registrada.");
-      onVisit();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Falha ao registrar visita.");
-    } finally { setBusy(false); }
-  };
 
   const shareQr = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -388,7 +370,6 @@ function QuickActions({ row, onView, onEdit, onAddPoints, onVisit, onQr }: {
   return (
     <div className="inline-flex items-center gap-1 relative" onClick={(e) => e.stopPropagation()}>
       <IconBtn label="Adicionar pontos" onClick={stop(onAddPoints)}><Plus className="size-3.5" /></IconBtn>
-      <IconBtn label="Registrar visita" onClick={doVisit} disabled={busy}><MapPin className="size-3.5" /></IconBtn>
       <IconBtn label="Visualizar QR Code" onClick={stop(onQr)}><QrIcon className="size-3.5" /></IconBtn>
       <IconBtn label="Compartilhar QR" onClick={shareQr}><Share2 className="size-3.5" /></IconBtn>
       <a href={walletUrl} target="_blank" rel="noreferrer" title="Abrir Wallet Digital"
