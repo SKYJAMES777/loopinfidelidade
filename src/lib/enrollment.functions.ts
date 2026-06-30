@@ -9,6 +9,16 @@ import {
 
 export type EnrollResult = { cardId: string; publicToken: string };
 
+export type StorePublicInfo = {
+  establishmentId: string;
+  name: string;
+  logoUrl: string | null;
+  description: string | null;
+  programName: string;
+  primary: string;
+  secondary: string;
+};
+
 export type CardSnapshot = {
   cardId: string;
   publicToken: string;
