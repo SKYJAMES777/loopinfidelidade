@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Download, RefreshCw, Wifi, WifiOff, Gift, Clock, Ticket, MapPin, Phone, Calendar, ScrollText, Megaphone, Store } from "lucide-react";
+import { Download, RefreshCw, Wifi, WifiOff, Gift, Clock, Ticket, MapPin, Phone, Calendar, ScrollText, Megaphone, Store, Smartphone, Share, CheckCircle2, Apple, Wallet } from "lucide-react";
 import { AmbientGlows } from "@/components/loopin/AmbientGlows";
 import { PremiumWalletCard } from "@/components/loopin/PremiumWalletCard";
 import {
@@ -258,14 +258,56 @@ function PublicWallet() {
           design={snap.design}
         />
 
-        {showInstall && (
-          <button
-            onClick={installToHome}
-            className="w-full py-3 rounded-2xl bg-white text-space-950 font-semibold inline-flex items-center justify-center gap-2"
-          >
-            <Download className="size-4" /> Adicionar à tela inicial
-          </button>
+        {/* Mini App — destaque de instalação */}
+        {showInstall ? (
+          <section className="rounded-2xl p-4 bg-gradient-to-br from-white/[0.08] to-white/[0.03] border border-white/15 shadow-lg space-y-3">
+            <div className="flex items-start gap-3">
+              <div className="size-10 rounded-xl bg-white/10 border border-white/10 grid place-items-center shrink-0">
+                <Smartphone className="size-5 text-white" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-white">📲 Mini App</p>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Instale o Mini App para acessar rapidamente seu cartão de fidelidade.
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={installToHome}
+              className="w-full py-3 rounded-xl bg-white text-space-950 font-semibold inline-flex items-center justify-center gap-2"
+            >
+              <Download className="size-4" /> Adicionar à tela inicial
+            </button>
+            {platform === "ios" && (
+              <p className="text-[11px] text-slate-300 inline-flex items-start gap-1.5 leading-snug">
+                <Share className="size-3.5 mt-0.5 shrink-0" />
+                Toque em <strong className="text-white mx-1">Compartilhar</strong> e depois em
+                <strong className="text-white ml-1">Adicionar à Tela de Início</strong>.
+              </p>
+            )}
+          </section>
+        ) : (
+          <div className="rounded-2xl p-3 bg-white/[0.04] border border-white/10 inline-flex items-center gap-2 w-full">
+            <CheckCircle2 className="size-4 text-accent-neon" />
+            <span className="text-sm text-white font-medium">Mini App instalado</span>
+          </div>
         )}
+
+        {/* Carteiras nativas — em breve */}
+        <section className="grid grid-cols-2 gap-2">
+          <div className="rounded-2xl p-3 bg-white/[0.03] border border-white/10 text-left opacity-70">
+            <div className="inline-flex items-center gap-2 text-white text-xs font-medium">
+              <Apple className="size-4" /> Apple Wallet
+            </div>
+            <p className="text-[10px] text-slate-400 mt-1">Em breve</p>
+          </div>
+          <div className="rounded-2xl p-3 bg-white/[0.03] border border-white/10 text-left opacity-70">
+            <div className="inline-flex items-center gap-2 text-white text-xs font-medium">
+              <Wallet className="size-4" /> Google Wallet
+            </div>
+            <p className="text-[10px] text-slate-400 mt-1">Em breve</p>
+          </div>
+        </section>
 
         {/* Stats */}
         <section className="grid grid-cols-3 gap-2">
