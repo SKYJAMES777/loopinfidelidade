@@ -685,19 +685,28 @@ function InfoPanel({ data }: { data: CustomerDetails }) {
     ["CPF", data.cpf ? maskCpfView(data.cpf) : "—"],
     ["E-mail", data.email ?? "—"],
     ["Telefone", data.phone ?? "—"],
+    ["Nascimento", data.birthDate ? new Date(data.birthDate + "T00:00:00").toLocaleDateString("pt-BR") : "—"],
     ["Cadastrado em", new Date(data.createdAt).toLocaleDateString("pt-BR")],
     ["Pontuação atual", data.points.toLocaleString("pt-BR")],
     ["Visitas", String(data.visits)],
     ["Última visita", data.lastVisitAt ? new Date(data.lastVisitAt).toLocaleString("pt-BR") : "—"],
   ];
   return (
-    <div className="rounded-2xl border border-white/5 bg-white/[0.02] divide-y divide-white/5">
-      {rows.map(([k, v]) => (
-        <div key={k} className="flex items-center justify-between px-4 py-3 text-sm">
-          <span className="text-slate-400">{k}</span>
-          <span className="text-white font-medium text-right">{v}</span>
+    <div className="space-y-3">
+      <div className="rounded-2xl border border-white/5 bg-white/[0.02] divide-y divide-white/5">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex items-center justify-between px-4 py-3 text-sm">
+            <span className="text-slate-400">{k}</span>
+            <span className="text-white font-medium text-right">{v}</span>
+          </div>
+        ))}
+      </div>
+      {data.notes ? (
+        <div className="rounded-2xl border border-white/5 bg-white/[0.02] px-4 py-3 text-sm">
+          <div className="text-slate-400 mb-1">Observações</div>
+          <div className="text-white whitespace-pre-wrap">{data.notes}</div>
         </div>
-      ))}
+      ) : null}
     </div>
   );
 }
