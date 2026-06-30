@@ -46,6 +46,9 @@ function ClientesPage() {
   const { data: rows = [], isLoading } = useQuery({
     queryKey: ["my-customers"],
     queryFn: () => list(),
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
   });
 
   const filtered = useMemo(() => {
