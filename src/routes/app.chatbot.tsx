@@ -5,7 +5,7 @@ import { Bot, MessageCircle, Plus } from "lucide-react";
 
 const menu = [
   { n: 1, label: "Vendas", desc: "Direciona para link de pedido", color: "blue" },
-  { n: 2, label: "Financeiro", desc: "Saldo de pontos e cashback", color: "orange" },
+  { n: 2, label: "Financeiro", desc: "Saldo de pontos acumulados", color: "orange" },
   { n: 3, label: "Promoções", desc: "Lista de campanhas ativas", color: "neon" },
   { n: 4, label: "Fidelidade", desc: "Como funciona o programa", color: "blue" },
   { n: 5, label: "Atendimento", desc: "Encaminha para humano", color: "orange" },

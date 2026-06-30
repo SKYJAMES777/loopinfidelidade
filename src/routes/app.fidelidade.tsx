@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { TopBar } from "@/components/loopin/TopBar";
 import { PageHeader } from "@/components/loopin/PageHeader";
-import { Sparkles, Trophy, Coins } from "lucide-react";
+import { Trophy, Coins, Repeat } from "lucide-react";
 
 export const Route = createFileRoute("/app/fidelidade")({
   head: () => ({ meta: [{ title: "Fidelidade — Loopin" }] }),
@@ -18,14 +18,14 @@ const tiers = [
 function FidelidadePage() {
   return (
     <>
-      <TopBar title="Fidelidade" subtitle="Regras de pontuação, cashback e níveis VIP." />
+      <TopBar title="Fidelidade" subtitle="Regras de pontuação e níveis VIP." />
       <div className="p-4 sm:p-6 lg:p-10 space-y-8">
-        <PageHeader title="Programa de fidelidade" description="Configure quantos pontos cada real gasto gera, taxas de cashback e níveis dos seus clientes." />
+        <PageHeader title="Programa de fidelidade" description="Configure quantos pontos cada real gasto gera e os níveis dos seus clientes." />
 
         <div className="grid md:grid-cols-3 gap-5">
           {[
             { i: Coins, l: "Pontos por R$ 1,00", v: "1 pt", desc: "Valor base creditado por real gasto" },
-            { i: Sparkles, l: "Cashback padrão", v: "5%", desc: "Devolvido automaticamente na Wallet" },
+            { i: Repeat, l: "Pontos por visita", v: "10 pts", desc: "Creditados a cada check-in do cliente" },
             { i: Trophy, l: "Validade dos pontos", v: "12 meses", desc: "A partir da última compra" },
           ].map((s) => {
             const Icon = s.i;

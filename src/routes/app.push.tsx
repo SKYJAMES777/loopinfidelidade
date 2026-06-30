@@ -48,7 +48,7 @@ const manualHistory = [
   { id: "m1", title: "🍕 Pizza em dobro hoje", sent: 1240, delivered: 1198, opened: 412, conv: 84, date: "Hoje, 11:20" },
   { id: "m2", title: "Volte e ganhe 15% off", sent: 268, delivered: 261, opened: 92, conv: 21, date: "Ontem, 18:00" },
   { id: "m3", title: "Lançamento sobremesa", sent: 980, delivered: 942, opened: 318, conv: 56, date: "3 dias atrás" },
-  { id: "m4", title: "Cashback dobrado", sent: 420, delivered: 410, opened: 165, conv: 38, date: "5 dias atrás" },
+  { id: "m4", title: "Pontos em dobro", sent: 420, delivered: 410, opened: 165, conv: 38, date: "5 dias atrás" },
 ];
 
 const sentSeries = [
