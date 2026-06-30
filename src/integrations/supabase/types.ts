@@ -14,6 +14,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      customer_visits: {
+        Row: {
+          card_id: string
+          created_at: string
+          created_by: string | null
+          establishment_id: string
+          id: string
+          note: string | null
+          source: string
+        }
+        Insert: {
+          card_id: string
+          created_at?: string
+          created_by?: string | null
+          establishment_id: string
+          id?: string
+          note?: string | null
+          source?: string
+        }
+        Update: {
+          card_id?: string
+          created_at?: string
+          created_by?: string | null
+          establishment_id?: string
+          id?: string
+          note?: string | null
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_visits_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "wallet_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_visits_establishment_id_fkey"
+            columns: ["establishment_id"]
+            isOneToOne: false
+            referencedRelation: "establishments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       establishments: {
         Row: {
           address: string | null
