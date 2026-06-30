@@ -28,7 +28,7 @@ export const Route = createFileRoute("/app/clientes")({
   component: ClientesPage,
 });
 
-type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE";
+type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE" | "Bronze" | "Prata" | "Ouro" | "Diamante";
 type SortKey = "name" | "createdAt" | "points" | "visits" | "tier";
 const TIER_ORDER: Record<CustomerRow["tier"], number> = { Bronze: 0, Prata: 1, Ouro: 2, Diamante: 3 };
 const PAGE_SIZE = 20;
@@ -56,11 +56,15 @@ function ClientesPage() {
     return rows.filter((c) => {
       if (status === "ACTIVE" && !c.enabled) return false;
       if (status === "INACTIVE" && c.enabled) return false;
+      if (status === "Bronze" || status === "Prata" || status === "Ouro" || status === "Diamante") {
+        if (c.tier !== status) return false;
+      }
       if (!term) return true;
       const inName = c.name.toLowerCase().includes(term);
       const inCpf = digits.length > 0 && (c.cpf ?? "").includes(digits);
       const inPhone = digits.length > 0 && (c.phone ?? "").replace(/\D/g, "").includes(digits);
-      return inName || inCpf || inPhone;
+      const inCode = (c.customerCode ?? "").toLowerCase().includes(term);
+      return inName || inCpf || inPhone || inCode;
     });
   }, [rows, q, status]);
 
@@ -116,7 +120,7 @@ function ClientesPage() {
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2 px-3.5 py-2.5 bg-white/[0.04] border border-white/10 rounded-full flex-1 min-w-[240px] max-w-md">
               <Search className="size-4 text-slate-500" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nome, CPF ou telefone" className="bg-transparent outline-none flex-1 text-sm text-white placeholder:text-slate-500" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nome, CPF, telefone ou QR Code" className="bg-transparent outline-none flex-1 text-sm text-white placeholder:text-slate-500" />
               {q && (
                 <button onClick={() => setQ("")} className="text-slate-500 hover:text-white"><X className="size-4" /></button>
               )}
@@ -142,6 +146,10 @@ function ClientesPage() {
               ["ALL", "Todos", rows.length],
               ["ACTIVE", "Ativos", rows.filter((r) => r.enabled).length],
               ["INACTIVE", "Inativos", rows.filter((r) => !r.enabled).length],
+              ["Bronze", "Bronze", rows.filter((r) => r.tier === "Bronze").length],
+              ["Prata", "Prata", rows.filter((r) => r.tier === "Prata").length],
+              ["Ouro", "Ouro", rows.filter((r) => r.tier === "Ouro").length],
+              ["Diamante", "Diamante", rows.filter((r) => r.tier === "Diamante").length],
             ] as const).map(([k, label, count]) => (
               <button key={k} onClick={() => setStatus(k)}
                 className={`px-3 py-1.5 rounded-full text-xs border transition ${status === k ? "bg-white text-space-950 border-white font-semibold" : "border-white/10 text-slate-300 hover:bg-white/5"}`}>
