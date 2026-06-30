@@ -19,6 +19,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as PwaIndexRouteImport } from './routes/pwa.index'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as WTokenRouteImport } from './routes/w.$token'
 import { Route as PwaRewardsRouteImport } from './routes/pwa.rewards'
 import { Route as PwaProfileRouteImport } from './routes/pwa.profile'
 import { Route as PwaHistoryRouteImport } from './routes/pwa.history'
@@ -101,6 +102,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AdminRoute,
+} as any)
+const WTokenRoute = WTokenRouteImport.update({
+  id: '/w/$token',
+  path: '/w/$token',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const PwaRewardsRoute = PwaRewardsRouteImport.update({
   id: '/rewards',
@@ -303,6 +309,7 @@ export interface FileRoutesByFullPath {
   '/pwa/history': typeof PwaHistoryRoute
   '/pwa/profile': typeof PwaProfileRoute
   '/pwa/rewards': typeof PwaRewardsRoute
+  '/w/$token': typeof WTokenRoute
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
   '/pwa/': typeof PwaIndexRoute
@@ -344,6 +351,7 @@ export interface FileRoutesByTo {
   '/pwa/history': typeof PwaHistoryRoute
   '/pwa/profile': typeof PwaProfileRoute
   '/pwa/rewards': typeof PwaRewardsRoute
+  '/w/$token': typeof WTokenRoute
   '/admin': typeof AdminIndexRoute
   '/app': typeof AppIndexRoute
   '/pwa': typeof PwaIndexRoute
@@ -389,6 +397,7 @@ export interface FileRoutesById {
   '/pwa/history': typeof PwaHistoryRoute
   '/pwa/profile': typeof PwaProfileRoute
   '/pwa/rewards': typeof PwaRewardsRoute
+  '/w/$token': typeof WTokenRoute
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
   '/pwa/': typeof PwaIndexRoute
@@ -435,6 +444,7 @@ export interface FileRouteTypes {
     | '/pwa/history'
     | '/pwa/profile'
     | '/pwa/rewards'
+    | '/w/$token'
     | '/admin/'
     | '/app/'
     | '/pwa/'
@@ -476,6 +486,7 @@ export interface FileRouteTypes {
     | '/pwa/history'
     | '/pwa/profile'
     | '/pwa/rewards'
+    | '/w/$token'
     | '/admin'
     | '/app'
     | '/pwa'
@@ -520,6 +531,7 @@ export interface FileRouteTypes {
     | '/pwa/history'
     | '/pwa/profile'
     | '/pwa/rewards'
+    | '/w/$token'
     | '/admin/'
     | '/app/'
     | '/pwa/'
@@ -536,6 +548,7 @@ export interface RootRouteChildren {
   CCodeRoute: typeof CCodeRoute
   CardIdRoute: typeof CardIdRoute
   DebugAuthRoute: typeof DebugAuthRoute
+  WTokenRoute: typeof WTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -609,6 +622,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/w/$token': {
+      id: '/w/$token'
+      path: '/w/$token'
+      fullPath: '/w/$token'
+      preLoaderRoute: typeof WTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/pwa/rewards': {
       id: '/pwa/rewards'
@@ -936,6 +956,7 @@ const rootRouteChildren: RootRouteChildren = {
   CCodeRoute: CCodeRoute,
   CardIdRoute: CardIdRoute,
   DebugAuthRoute: DebugAuthRoute,
+  WTokenRoute: WTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

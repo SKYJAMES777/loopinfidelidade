@@ -22,8 +22,8 @@ function EnrollPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem(`loopin:card:${code}`);
-    if (saved) navigate({ to: "/card/$id", params: { id: saved }, replace: true });
+    const saved = localStorage.getItem(`loopin:token:${code}`);
+    if (saved) navigate({ to: "/w/$token", params: { token: saved }, replace: true });
   }, [code, navigate]);
 
   const submit = async (e: React.FormEvent) => {
@@ -31,7 +31,8 @@ function EnrollPage() {
     if (loading) return;
     setLoading(true);
     try {
-      const { cardId } = await enroll({ data: { code, name: name.trim(), cpf: cpf.trim(), email: email.trim() } });
+      const { cardId, publicToken } = await enroll({ data: { code, name: name.trim(), cpf: cpf.trim(), email: email.trim() } });
+      localStorage.setItem(`loopin:token:${code}`, publicToken);
       localStorage.setItem(`loopin:card:${code}`, cardId);
       // Pede permissões opcionais antes de redirecionar.
       try {
@@ -42,7 +43,7 @@ function EnrollPage() {
           navigator.geolocation.getCurrentPosition(() => {}, () => {}, { timeout: 4000 });
         }
       } catch { /* opcional */ }
-      navigate({ to: "/card/$id", params: { id: cardId }, replace: true });
+      navigate({ to: "/w/$token", params: { token: publicToken }, replace: true });
     } catch (err) {
       console.error(err);
       toast.error(err instanceof Error ? err.message : "Falha ao cadastrar.");
