@@ -1,0 +1,1 @@
+ALTER TABLE public.establishments ADD COLUMN IF NOT EXISTS system_preferences JSONB NOT NULL DEFAULT jsonb_build_object('timezone','America/Sao_Paulo','date_format','DD/MM/YYYY','time_format','24h','notifications', jsonb_build_object('platform',true,'updates',true,'admin_alerts',true));
