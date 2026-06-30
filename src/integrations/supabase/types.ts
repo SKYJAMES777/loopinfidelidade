@@ -87,6 +87,7 @@ export type Database = {
           state: string | null
           system_preferences: Json
           updated_at: string
+          wallet_design: Json
           whatsapp: string | null
         }
         Insert: {
@@ -116,6 +117,7 @@ export type Database = {
           state?: string | null
           system_preferences?: Json
           updated_at?: string
+          wallet_design?: Json
           whatsapp?: string | null
         }
         Update: {
@@ -145,6 +147,7 @@ export type Database = {
           state?: string | null
           system_preferences?: Json
           updated_at?: string
+          wallet_design?: Json
           whatsapp?: string | null
         }
         Relationships: []
