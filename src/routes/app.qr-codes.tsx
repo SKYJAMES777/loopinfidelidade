@@ -9,7 +9,7 @@ import { TopBar } from "@/components/loopin/TopBar";
 import { PageHeader } from "@/components/loopin/PageHeader";
 import { QrScannerModal } from "@/components/loopin/QrScannerModal";
 import { getOrCreateStoreQr, type StoreQrSnapshot } from "@/lib/qr.functions";
-import { enrollCustomerByOwner, addPointsByCustomerCode, type OwnerEnrollResult, type AddPointsResult } from "@/lib/enrollment.functions";
+import { enrollCustomerByOwner, addPointsByCustomerCode, getCardSnapshot, type OwnerEnrollResult, type AddPointsResult, type CardSnapshot } from "@/lib/enrollment.functions";
 import { validateVoucher, consumeVoucher, type VoucherCheck } from "@/lib/vouchers.functions";
 
 export const Route = createFileRoute("/app/qr-codes")({
@@ -22,6 +22,7 @@ function QrPage() {
   const fetchQr = useServerFn(getOrCreateStoreQr);
   const enroll = useServerFn(enrollCustomerByOwner);
   const addPoints = useServerFn(addPointsByCustomerCode);
+  const fetchSnap = useServerFn(getCardSnapshot);
   const checkVoucher = useServerFn(validateVoucher);
   const useVoucher = useServerFn(consumeVoucher);
   const [data, setData] = useState<StoreQrSnapshot | null>(null);
@@ -232,7 +233,7 @@ function QrPage() {
 
       <QrScannerModal open={scannerOpen} onClose={() => setScannerOpen(false)} onResult={onScanned} />
       <EnrollModal open={enrollOpen} onClose={() => setEnrollOpen(false)} enroll={enroll} />
-      <AddPointsScanModal code={scannedCode} onClose={() => setScannedCode(null)} addPoints={addPoints} />
+      <AddPointsScanModal code={scannedCode} onClose={() => setScannedCode(null)} addPoints={addPoints} fetchSnap={fetchSnap} />
       <VoucherValidationModal state={voucherCheck} onClose={() => setVoucherCheck(null)} useVoucher={useVoucher} />
     </>
   );
@@ -284,18 +285,34 @@ function VoucherValidationModal({ state, onClose, useVoucher }: {
   );
 }
 
-function AddPointsScanModal({ code, onClose, addPoints }: {
+function AddPointsScanModal({ code, onClose, addPoints, fetchSnap }: {
   code: string | null;
   onClose: () => void;
   addPoints: (args: { data: { customerCode: string; amount: number; note?: string } }) => Promise<AddPointsResult>;
+  fetchSnap: (args: { data: { id: string } }) => Promise<CardSnapshot>;
 }) {
   const [value, setValue] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [snap, setSnap] = useState<CardSnapshot | null>(null);
+  const [loadingSnap, setLoadingSnap] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+
+  useEffect(() => {
+    if (!code) { setSnap(null); setShowForm(false); return; }
+    const m = code.match(/^LOOPIN:C:([0-9a-f-]{36})$/i);
+    if (!m) { setSnap(null); setShowForm(true); return; }
+    setLoadingSnap(true);
+    fetchSnap({ data: { id: m[1] } })
+      .then((s) => setSnap(s))
+      .catch((e) => toast.error(e instanceof Error ? e.message : "Falha ao carregar cliente."))
+      .finally(() => setLoadingSnap(false));
+  }, [code, fetchSnap]);
+
   if (!code) return null;
   const amount = Math.max(0, Math.floor(Number(value) || 0));
 
-  const close = () => { setValue(""); setNote(""); onClose(); };
+  const close = () => { setValue(""); setNote(""); setSnap(null); setShowForm(false); onClose(); };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -317,10 +334,46 @@ function AddPointsScanModal({ code, onClose, addPoints }: {
         <button onClick={close} className="absolute top-4 right-4 size-9 grid place-items-center rounded-full bg-white/5 hover:bg-white/10 text-white">
           <X className="size-4" />
         </button>
+        {loadingSnap ? (
+          <p className="text-sm text-slate-400 py-8 text-center">Identificando cliente…</p>
+        ) : snap && !showForm ? (
+          <div className="space-y-5">
+            <div>
+              <p className="text-xs uppercase tracking-widest text-slate-500">Atendimento</p>
+              <h3 className="text-2xl font-bold text-white mt-1">{snap.customerName}</h3>
+              <p className="text-xs text-slate-400 mt-1">{snap.establishmentName}</p>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <div className="p-3 rounded-2xl bg-white/[0.04] border border-white/10 text-center">
+                <p className="text-[10px] uppercase tracking-widest text-slate-500">Categoria</p>
+                <p className="text-base font-semibold text-white mt-0.5">{snap.tier}</p>
+              </div>
+              <div className="p-3 rounded-2xl bg-white/[0.04] border border-white/10 text-center">
+                <p className="text-[10px] uppercase tracking-widest text-slate-500">Pontos</p>
+                <p className="text-base font-semibold text-accent-neon mt-0.5">{snap.points.toLocaleString("pt-BR")}</p>
+              </div>
+              <div className="p-3 rounded-2xl bg-white/[0.04] border border-white/10 text-center">
+                <p className="text-[10px] uppercase tracking-widest text-slate-500">Visitas</p>
+                <p className="text-base font-semibold text-white mt-0.5">{snap.visits}</p>
+              </div>
+            </div>
+            <button
+              onClick={() => setShowForm(true)}
+              className="w-full py-3 rounded-xl bg-white text-space-950 text-sm font-semibold hover:bg-slate-200 transition inline-flex items-center justify-center gap-2"
+            >
+              <Sparkles className="size-4" /> Adicionar pontos
+            </button>
+          </div>
+        ) : (
+        <>
         <div className="flex items-center gap-2 text-white font-semibold">
-          <Sparkles className="size-4 text-accent-orange" /> Transferir pontos
+          <Sparkles className="size-4 text-accent-orange" /> Adicionar pontos
         </div>
-        <p className="text-xs text-slate-400 mt-1 break-all">Cliente: {code}</p>
+        {snap ? (
+          <p className="text-xs text-slate-400 mt-1">{snap.customerName} · {snap.tier} · {snap.points} pts</p>
+        ) : (
+          <p className="text-xs text-slate-400 mt-1 break-all">Cliente: {code}</p>
+        )}
         <form onSubmit={submit} className="space-y-4 mt-4">
           <div className="space-y-1.5">
             <label className="text-xs text-slate-400">Pontos a creditar</label>
@@ -343,6 +396,8 @@ function AddPointsScanModal({ code, onClose, addPoints }: {
             {busy ? "Transferindo…" : `Confirmar +${amount} pts`}
           </button>
         </form>
+        </>
+        )}
       </div>
     </div>
   );
