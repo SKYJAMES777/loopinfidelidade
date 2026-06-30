@@ -859,3 +859,114 @@ export const deleteCustomer = createServerFn({ method: "POST" })
     if (error) throw new Error("Falha ao excluir cliente: " + error.message);
     return { ok: true };
   });
+
+// =================== Central de Atendimento ================================
+
+const resolveCodeSchema = z.object({ customerCode: z.string().min(2).max(120) });
+
+export const resolveCustomerByCode = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => resolveCodeSchema.parse(d))
+  .handler(async ({ data, context }): Promise<CustomerDetails> => {
+    const { userId } = context;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: est } = await supabaseAdmin.from("establishments")
+      .select("id, preferences").eq("owner_id", userId).maybeSingle();
+    if (!est) throw new Error("Estabelecimento não encontrado.");
+
+    let cardId: string | null = null;
+    const m = data.customerCode.match(/^LOOPIN:C:([0-9a-f-]{36})$/i);
+    if (m) {
+      cardId = m[1];
+    } else {
+      const { data: qr } = await supabaseAdmin
+        .from("qr_codes")
+        .select("card_id, establishment_id, type, enabled")
+        .eq("code", data.customerCode).maybeSingle();
+      if (!qr || qr.type !== "CUSTOMER" || !qr.enabled || !qr.card_id) {
+        throw new Error("QR Code do cliente inválido.");
+      }
+      if (qr.establishment_id !== est.id) throw new Error("Cliente pertence a outro estabelecimento.");
+      cardId = qr.card_id;
+    }
+
+    const { data: card, error } = await supabaseAdmin
+      .from("wallet_cards")
+      .select("id, customer_name, customer_cpf, customer_email, customer_phone, customer_birth_date, customer_notes, points, enabled, created_at, establishment_id")
+      .eq("id", cardId!).maybeSingle();
+    if (error || !card) throw new Error("Cliente não encontrado.");
+    if (card.establishment_id !== est.id) throw new Error("Cliente pertence a outro estabelecimento.");
+
+    const { data: vRows } = await supabaseAdmin
+      .from("customer_visits").select("created_at").eq("card_id", card.id)
+      .order("created_at", { ascending: false });
+    const visits = vRows?.length ?? 0;
+    const lastVisitAt = vRows?.[0]?.created_at ?? null;
+
+    const { data: qr } = await supabaseAdmin
+      .from("qr_codes").select("code").eq("card_id", card.id).eq("type", "CUSTOMER").maybeSingle();
+
+    const prefs = (est.preferences ?? {}) as { tiers?: { bronze?: number; silver?: number; gold?: number; diamond?: number } };
+    return {
+      id: card.id,
+      name: card.customer_name,
+      cpf: card.customer_cpf,
+      email: card.customer_email,
+      phone: card.customer_phone,
+      birthDate: (card as unknown as { customer_birth_date: string | null }).customer_birth_date ?? null,
+      notes: (card as unknown as { customer_notes: string | null }).customer_notes ?? null,
+      points: card.points ?? 0,
+      visits,
+      lastVisitAt,
+      createdAt: card.created_at,
+      enabled: card.enabled,
+      tier: tierFromVisits(visits, prefs.tiers),
+      customerCode: qr?.code ?? null,
+      hasMovements: visits > 0,
+    };
+  });
+
+const attendanceRedeemSchema = z.object({ cardId: z.string().uuid(), rewardId: z.string().uuid() });
+
+export const redeemRewardByOwner = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => attendanceRedeemSchema.parse(d))
+  .handler(async ({ data, context }): Promise<{ ok: true; voucherId: string; rewardName: string; remainingPoints: number }> => {
+    const { userId } = context;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: est } = await supabaseAdmin.from("establishments")
+      .select("id").eq("owner_id", userId).maybeSingle();
+    if (!est) throw new Error("Estabelecimento não encontrado.");
+
+    const [{ data: card }, { data: reward }] = await Promise.all([
+      supabaseAdmin.from("wallet_cards").select("id, establishment_id, points, customer_name").eq("id", data.cardId).maybeSingle(),
+      supabaseAdmin.from("rewards").select("id, establishment_id, name, cost_points, validity_days, active").eq("id", data.rewardId).maybeSingle(),
+    ]);
+    if (!card || card.establishment_id !== est.id) throw new Error("Cliente não encontrado.");
+    if (!reward || !reward.active || reward.establishment_id !== est.id) throw new Error("Prêmio indisponível.");
+    if ((card.points ?? 0) < reward.cost_points) throw new Error("Pontos insuficientes.");
+
+    const newBalance = (card.points ?? 0) - reward.cost_points;
+    const { data: upd, error: updErr } = await supabaseAdmin
+      .from("wallet_cards").update({ points: newBalance })
+      .eq("id", card.id).gte("points", reward.cost_points).select("id").maybeSingle();
+    if (updErr || !upd) throw new Error("Falha ao debitar pontos.");
+
+    const expiresAt = new Date(Date.now() + reward.validity_days * 24 * 3600 * 1000).toISOString();
+    const { data: voucher, error: vErr } = await supabaseAdmin.from("vouchers").insert({
+      establishment_id: est.id, card_id: card.id, reward_id: reward.id,
+      reward_name_snapshot: reward.name, cost_points: reward.cost_points, expires_at: expiresAt,
+    }).select("id").single();
+    if (vErr) {
+      await supabaseAdmin.from("wallet_cards").update({ points: card.points }).eq("id", card.id);
+      throw new Error("Falha ao emitir voucher: " + vErr.message);
+    }
+
+    await supabaseAdmin.from("point_transactions").insert({
+      card_id: card.id, establishment_id: est.id,
+      amount: reward.cost_points, type: "REDEEM",
+      note: "Resgate: " + reward.name, created_by: userId,
+    });
+
+    return { ok: true, voucherId: voucher.id, rewardName: reward.name, remainingPoints: newBalance };
+  });

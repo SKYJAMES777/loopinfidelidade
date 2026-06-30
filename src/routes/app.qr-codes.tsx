@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { QrCode, Download, Share2, Smartphone, UserPlus, X, Sparkles, Link as LinkIcon, FileText, Copy } from "lucide-react";
+import { QrCode, Download, Share2, Smartphone, UserPlus, X, Sparkles, Link as LinkIcon, FileText, Copy, Gift, History, Plus, CreditCard, Barcode, Nfc } from "lucide-react";
 import QRCode from "qrcode";
 import jsPDF from "jspdf";
 import { toast } from "sonner";
@@ -9,7 +9,19 @@ import { TopBar } from "@/components/loopin/TopBar";
 import { PageHeader } from "@/components/loopin/PageHeader";
 import { QrScannerModal } from "@/components/loopin/QrScannerModal";
 import { getOrCreateStoreQr, type StoreQrSnapshot } from "@/lib/qr.functions";
-import { enrollCustomerByOwner, addPointsByCustomerCode, getCardSnapshot, type OwnerEnrollResult, type AddPointsResult, type CardSnapshot } from "@/lib/enrollment.functions";
+import {
+  enrollCustomerByOwner,
+  addPointsByCustomerCode,
+  resolveCustomerByCode,
+  redeemRewardByOwner,
+  listHistoryByCard,
+  listRewardsByCard,
+  type OwnerEnrollResult,
+  type AddPointsResult,
+  type CustomerDetails,
+  type CardHistoryRow,
+  type CardRewardRow,
+} from "@/lib/enrollment.functions";
 import { validateVoucher, consumeVoucher, type VoucherCheck } from "@/lib/vouchers.functions";
 
 export const Route = createFileRoute("/app/qr-codes")({
@@ -22,7 +34,10 @@ function QrPage() {
   const fetchQr = useServerFn(getOrCreateStoreQr);
   const enroll = useServerFn(enrollCustomerByOwner);
   const addPoints = useServerFn(addPointsByCustomerCode);
-  const fetchSnap = useServerFn(getCardSnapshot);
+  const resolveCustomer = useServerFn(resolveCustomerByCode);
+  const redeem = useServerFn(redeemRewardByOwner);
+  const fetchHistory = useServerFn(listHistoryByCard);
+  const fetchRewards = useServerFn(listRewardsByCard);
   const checkVoucher = useServerFn(validateVoucher);
   const useVoucher = useServerFn(consumeVoucher);
   const [data, setData] = useState<StoreQrSnapshot | null>(null);
@@ -235,7 +250,15 @@ function QrPage() {
 
       <QrScannerModal open={scannerOpen} onClose={() => setScannerOpen(false)} onResult={onScanned} />
       <EnrollModal open={enrollOpen} onClose={() => setEnrollOpen(false)} enroll={enroll} />
-      <AddPointsScanModal code={scannedCode} onClose={() => setScannedCode(null)} addPoints={addPoints} fetchSnap={fetchSnap} />
+      <AttendanceModal
+        code={scannedCode}
+        onClose={() => setScannedCode(null)}
+        addPoints={addPoints}
+        resolveCustomer={resolveCustomer}
+        redeem={redeem}
+        fetchHistory={fetchHistory}
+        fetchRewards={fetchRewards}
+      />
       <VoucherValidationModal state={voucherCheck} onClose={() => setVoucherCheck(null)} useVoucher={useVoucher} />
     </>
   );
@@ -287,118 +310,273 @@ function VoucherValidationModal({ state, onClose, useVoucher }: {
   );
 }
 
-function AddPointsScanModal({ code, onClose, addPoints, fetchSnap }: {
+function AttendanceModal({ code, onClose, addPoints, resolveCustomer, redeem, fetchHistory, fetchRewards }: {
   code: string | null;
   onClose: () => void;
   addPoints: (args: { data: { customerCode: string; amount: number; note?: string } }) => Promise<AddPointsResult>;
-  fetchSnap: (args: { data: { id: string } }) => Promise<CardSnapshot>;
+  resolveCustomer: (args: { data: { customerCode: string } }) => Promise<CustomerDetails>;
+  redeem: (args: { data: { cardId: string; rewardId: string } }) => Promise<{ ok: true; voucherId: string; rewardName: string; remainingPoints: number }>;
+  fetchHistory: (args: { data: { cardId: string } }) => Promise<CardHistoryRow[]>;
+  fetchRewards: (args: { data: { cardId: string } }) => Promise<CardRewardRow[]>;
 }) {
+  const [customer, setCustomer] = useState<CustomerDetails | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [tab, setTab] = useState<"home" | "points" | "rewards" | "history">("home");
+  const [history, setHistory] = useState<CardHistoryRow[] | null>(null);
+  const [rewards, setRewards] = useState<CardRewardRow[] | null>(null);
   const [value, setValue] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const [snap, setSnap] = useState<CardSnapshot | null>(null);
-  const [loadingSnap, setLoadingSnap] = useState(false);
-  const [showForm, setShowForm] = useState(false);
+
+  const reload = (cardId: string) => {
+    Promise.all([
+      fetchHistory({ data: { cardId } }).then(setHistory).catch(() => setHistory([])),
+      fetchRewards({ data: { cardId } }).then(setRewards).catch(() => setRewards([])),
+    ]);
+  };
 
   useEffect(() => {
-    if (!code) { setSnap(null); setShowForm(false); return; }
-    const m = code.match(/^LOOPIN:C:([0-9a-f-]{36})$/i);
-    if (!m) { setSnap(null); setShowForm(true); return; }
-    setLoadingSnap(true);
-    fetchSnap({ data: { id: m[1] } })
-      .then((s) => setSnap(s))
-      .catch((e) => toast.error(e instanceof Error ? e.message : "Falha ao carregar cliente."))
-      .finally(() => setLoadingSnap(false));
-  }, [code, fetchSnap]);
+    if (!code) {
+      setCustomer(null); setTab("home"); setValue(""); setNote(""); setHistory(null); setRewards(null);
+      return;
+    }
+    setLoading(true);
+    resolveCustomer({ data: { customerCode: code } })
+      .then((c) => { setCustomer(c); reload(c.id); })
+      .catch((e) => { toast.error(e instanceof Error ? e.message : "Falha ao identificar cliente."); onClose(); })
+      .finally(() => setLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code]);
 
   if (!code) return null;
   const amount = Math.max(0, Math.floor(Number(value) || 0));
 
-  const close = () => { setValue(""); setNote(""); setSnap(null); setShowForm(false); onClose(); };
+  const close = () => onClose();
 
-  const submit = async (e: React.FormEvent) => {
+  const refreshCustomer = async () => {
+    if (!code) return;
+    try { const c = await resolveCustomer({ data: { customerCode: code } }); setCustomer(c); reload(c.id); }
+    catch { /* noop */ }
+  };
+
+  const submitPoints = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (busy || amount <= 0) return;
+    if (busy || amount <= 0 || !customer) return;
     setBusy(true);
     try {
       const r = await addPoints({ data: { customerCode: code, amount, note: note.trim() || undefined } });
-      toast.success(`${r.amount} pts → ${r.customerName}`, { description: `Saldo: ${r.totalPoints} pts` });
-      close();
+      toast.success(`+${r.amount} pts · ${r.customerName}`, { description: `Saldo: ${r.totalPoints} pts · Visita registrada automaticamente.` });
+      setValue(""); setNote("");
+      await refreshCustomer();
+      setTab("home");
     } catch (err) {
-      console.error(err);
-      toast.error(err instanceof Error ? err.message : "Falha ao transferir pontos.");
+      toast.error(err instanceof Error ? err.message : "Falha ao adicionar pontos.");
     } finally { setBusy(false); }
   };
 
+  const submitRedeem = async (rewardId: string, rewardName: string, cost: number) => {
+    if (!customer || busy) return;
+    if (customer.points < cost) { toast.error("Pontos insuficientes para este prêmio."); return; }
+    if (!window.confirm(`Confirmar resgate de "${rewardName}" por ${cost} pts?`)) return;
+    setBusy(true);
+    try {
+      const r = await redeem({ data: { cardId: customer.id, rewardId } });
+      toast.success("Prêmio resgatado!", { description: `${r.rewardName} · Saldo restante: ${r.remainingPoints} pts.` });
+      await refreshCustomer();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Falha ao resgatar prêmio.");
+    } finally { setBusy(false); }
+  };
+
+  const fmtDate = (iso: string | null) => iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—";
+  const fmtCpf = (v: string | null) => {
+    if (!v) return "—";
+    const d = v.replace(/\D/g, "").padStart(11, "0");
+    return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9, 11)}`;
+  };
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 grid place-items-center p-4" onClick={close}>
-      <div className="relative w-full max-w-md bg-space-900 rounded-3xl p-6 border border-white/10" onClick={(e) => e.stopPropagation()}>
-        <button onClick={close} className="absolute top-4 right-4 size-9 grid place-items-center rounded-full bg-white/5 hover:bg-white/10 text-white">
+    <div className="fixed inset-0 z-50 bg-black/80 grid place-items-center p-2 sm:p-4 overflow-y-auto" onClick={close}>
+      <div className="relative w-full max-w-2xl my-4 bg-space-900 rounded-3xl border border-white/10 max-h-[95vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+        <button onClick={close} className="absolute top-4 right-4 size-9 grid place-items-center rounded-full bg-white/5 hover:bg-white/10 text-white z-10">
           <X className="size-4" />
         </button>
-        {loadingSnap ? (
-          <p className="text-sm text-slate-400 py-8 text-center">Identificando cliente…</p>
-        ) : snap && !showForm ? (
-          <div className="space-y-5">
-            <div>
-              <p className="text-xs uppercase tracking-widest text-slate-500">Atendimento</p>
-              <h3 className="text-2xl font-bold text-white mt-1">{snap.customerName}</h3>
-              <p className="text-xs text-slate-400 mt-1">{snap.establishmentName}</p>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              <div className="p-3 rounded-2xl bg-white/[0.04] border border-white/10 text-center">
-                <p className="text-[10px] uppercase tracking-widest text-slate-500">Categoria</p>
-                <p className="text-base font-semibold text-white mt-0.5">{snap.tier}</p>
-              </div>
-              <div className="p-3 rounded-2xl bg-white/[0.04] border border-white/10 text-center">
-                <p className="text-[10px] uppercase tracking-widest text-slate-500">Pontos</p>
-                <p className="text-base font-semibold text-accent-neon mt-0.5">{snap.points.toLocaleString("pt-BR")}</p>
-              </div>
-              <div className="p-3 rounded-2xl bg-white/[0.04] border border-white/10 text-center">
-                <p className="text-[10px] uppercase tracking-widest text-slate-500">Visitas</p>
-                <p className="text-base font-semibold text-white mt-0.5">{snap.visits}</p>
-              </div>
-            </div>
-            <button
-              onClick={() => setShowForm(true)}
-              className="w-full py-3 rounded-xl bg-white text-space-950 text-sm font-semibold hover:bg-slate-200 transition inline-flex items-center justify-center gap-2"
-            >
-              <Sparkles className="size-4" /> Adicionar pontos
-            </button>
-          </div>
+
+        {loading || !customer ? (
+          <div className="p-12 text-center text-sm text-slate-400">Identificando cliente…</div>
         ) : (
-        <>
-        <div className="flex items-center gap-2 text-white font-semibold">
-          <Sparkles className="size-4 text-accent-orange" /> Adicionar pontos
-        </div>
-        {snap ? (
-          <p className="text-xs text-slate-400 mt-1">{snap.customerName} · {snap.tier} · {snap.points} pts</p>
-        ) : (
-          <p className="text-xs text-slate-400 mt-1 break-all">Cliente: {code}</p>
-        )}
-        <form onSubmit={submit} className="space-y-4 mt-4">
-          <div className="space-y-1.5">
-            <label className="text-xs text-slate-400">Pontos a creditar</label>
-            <input
-              autoFocus value={value} onChange={(e) => setValue(e.target.value)}
-              type="number" inputMode="numeric" min={1} required
-              className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-2xl font-bold text-white text-center outline-none focus:border-accent-blue/60"
-              placeholder="0"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-xs text-slate-400">Observação (opcional)</label>
-            <input
-              value={note} onChange={(e) => setNote(e.target.value)} maxLength={120}
-              className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white outline-none focus:border-accent-blue/60"
-              placeholder="Ex: Compra balcão"
-            />
-          </div>
-          <button type="submit" disabled={busy || amount <= 0} className="w-full py-3 rounded-xl bg-white text-space-950 text-sm font-semibold hover:bg-slate-200 transition disabled:opacity-50">
-            {busy ? "Transferindo…" : `Confirmar +${amount} pts`}
-          </button>
-        </form>
-        </>
+          <>
+            {/* Cabeçalho */}
+            <div className="p-6 border-b border-white/5">
+              <p className="text-[10px] uppercase tracking-widest text-accent-orange font-semibold">Central de atendimento</p>
+              <h3 className="text-2xl font-bold text-white mt-1">{customer.name}</h3>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-slate-400">
+                <span>CPF: <span className="text-slate-200">{fmtCpf(customer.cpf)}</span></span>
+                <span>Cliente desde <span className="text-slate-200">{new Date(customer.createdAt).toLocaleDateString("pt-BR")}</span></span>
+                <span>Última visita: <span className="text-slate-200">{customer.lastVisitAt ? fmtDate(customer.lastVisitAt) : "—"}</span></span>
+              </div>
+              {!customer.enabled && (
+                <p className="text-[11px] text-red-300 mt-2">Cliente desativado.</p>
+              )}
+
+              <div className="grid grid-cols-3 gap-2 mt-4">
+                <div className="p-3 rounded-2xl bg-white/[0.04] border border-white/10 text-center">
+                  <p className="text-[10px] uppercase tracking-widest text-slate-500">Categoria</p>
+                  <p className="text-base font-semibold text-white mt-0.5">{customer.tier}</p>
+                </div>
+                <div className="p-3 rounded-2xl bg-white/[0.04] border border-white/10 text-center">
+                  <p className="text-[10px] uppercase tracking-widest text-slate-500">Pontos</p>
+                  <p className="text-base font-semibold text-accent-neon mt-0.5">{customer.points.toLocaleString("pt-BR")}</p>
+                </div>
+                <div className="p-3 rounded-2xl bg-white/[0.04] border border-white/10 text-center">
+                  <p className="text-[10px] uppercase tracking-widest text-slate-500">Visitas</p>
+                  <p className="text-base font-semibold text-white mt-0.5">{customer.visits}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Abas */}
+            <div className="flex gap-1 px-4 pt-3 border-b border-white/5">
+              {([
+                { id: "home" as const, label: "Resumo", icon: Sparkles },
+                { id: "points" as const, label: "Adicionar pontos", icon: Plus },
+                { id: "rewards" as const, label: "Resgatar prêmio", icon: Gift },
+                { id: "history" as const, label: "Histórico", icon: History },
+              ]).map((t) => (
+                <button key={t.id} onClick={() => setTab(t.id)}
+                  className={"flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-t-lg transition " +
+                    (tab === t.id ? "bg-white/[0.06] text-white border-b-2 border-accent-orange" : "text-slate-400 hover:text-white")}>
+                  <t.icon className="size-3.5" /> <span className="hidden sm:inline">{t.label}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Conteúdo das abas */}
+            <div className="flex-1 overflow-y-auto p-6">
+              {tab === "home" && (
+                <div className="space-y-3">
+                  <button onClick={() => setTab("points")} disabled={!customer.enabled}
+                    className="w-full flex items-center gap-3 p-4 rounded-2xl bg-white text-space-950 hover:bg-slate-200 transition disabled:opacity-50">
+                    <div className="size-10 rounded-xl bg-space-950/10 grid place-items-center"><Plus className="size-5" /></div>
+                    <div className="text-left flex-1">
+                      <p className="text-sm font-semibold">Adicionar pontos</p>
+                      <p className="text-[11px] opacity-70">Registra pontos e visita automaticamente</p>
+                    </div>
+                  </button>
+                  <button onClick={() => setTab("rewards")} disabled={!customer.enabled}
+                    className="w-full flex items-center gap-3 p-4 rounded-2xl bg-white/[0.04] border border-white/10 hover:bg-white/[0.08] transition disabled:opacity-50">
+                    <div className="size-10 rounded-xl bg-accent-neon/15 grid place-items-center"><Gift className="size-5 text-accent-neon" /></div>
+                    <div className="text-left flex-1">
+                      <p className="text-sm font-semibold text-white">Resgatar prêmio</p>
+                      <p className="text-[11px] text-slate-400">{rewards?.length ?? 0} prêmio(s) disponível(is)</p>
+                    </div>
+                  </button>
+                  <button onClick={() => setTab("history")}
+                    className="w-full flex items-center gap-3 p-4 rounded-2xl bg-white/[0.04] border border-white/10 hover:bg-white/[0.08] transition">
+                    <div className="size-10 rounded-xl bg-accent-blue/15 grid place-items-center"><History className="size-5 text-accent-blue" /></div>
+                    <div className="text-left flex-1">
+                      <p className="text-sm font-semibold text-white">Histórico de movimentações</p>
+                      <p className="text-[11px] text-slate-400">{history?.length ?? 0} lançamento(s)</p>
+                    </div>
+                  </button>
+
+                  <div className="pt-2">
+                    <p className="text-[10px] uppercase tracking-widest text-slate-500 mb-2">Integrações futuras</p>
+                    <div className="grid grid-cols-3 gap-2 opacity-50">
+                      <div className="p-3 rounded-xl bg-white/[0.03] border border-dashed border-white/10 text-center">
+                        <CreditCard className="size-4 mx-auto text-slate-400" />
+                        <p className="text-[10px] text-slate-500 mt-1">Caixa/PDV</p>
+                      </div>
+                      <div className="p-3 rounded-xl bg-white/[0.03] border border-dashed border-white/10 text-center">
+                        <Nfc className="size-4 mx-auto text-slate-400" />
+                        <p className="text-[10px] text-slate-500 mt-1">NFC</p>
+                      </div>
+                      <div className="p-3 rounded-xl bg-white/[0.03] border border-dashed border-white/10 text-center">
+                        <Barcode className="size-4 mx-auto text-slate-400" />
+                        <p className="text-[10px] text-slate-500 mt-1">Cód. barras</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {tab === "points" && (
+                <form onSubmit={submitPoints} className="space-y-4">
+                  <p className="text-xs text-slate-400">A visita é registrada automaticamente ao adicionar pontos.</p>
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-slate-400">Pontos a creditar</label>
+                    <input autoFocus value={value} onChange={(e) => setValue(e.target.value)}
+                      type="number" inputMode="numeric" min={1} required
+                      className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-2xl font-bold text-white text-center outline-none focus:border-accent-blue/60"
+                      placeholder="0" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-slate-400">Observação (opcional)</label>
+                    <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={120}
+                      className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-white outline-none focus:border-accent-blue/60"
+                      placeholder="Ex: Compra balcão" />
+                  </div>
+                  <button type="submit" disabled={busy || amount <= 0 || !customer.enabled}
+                    className="w-full py-3 rounded-xl bg-white text-space-950 text-sm font-semibold hover:bg-slate-200 transition disabled:opacity-50">
+                    {busy ? "Registrando…" : `Confirmar +${amount} pts`}
+                  </button>
+                </form>
+              )}
+
+              {tab === "rewards" && (
+                <div className="space-y-3">
+                  {rewards === null ? (
+                    <p className="text-xs text-slate-400 text-center py-6">Carregando prêmios…</p>
+                  ) : rewards.length === 0 ? (
+                    <p className="text-xs text-slate-400 text-center py-6">Nenhum prêmio ativo cadastrado.</p>
+                  ) : rewards.map((r) => {
+                    const canRedeem = customer.points >= r.costPoints && customer.enabled;
+                    return (
+                      <div key={r.id} className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center gap-3">
+                        <div className="size-12 rounded-xl bg-accent-neon/15 grid place-items-center shrink-0">
+                          <Gift className="size-5 text-accent-neon" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-semibold text-white truncate">{r.name}</p>
+                          <p className="text-[11px] text-slate-400">{r.costPoints} pts · validade {r.validityDays}d</p>
+                        </div>
+                        <button disabled={!canRedeem || busy} onClick={() => submitRedeem(r.id, r.name, r.costPoints)}
+                          className="px-3 py-2 rounded-lg bg-white text-space-950 text-xs font-semibold hover:bg-slate-200 transition disabled:opacity-40">
+                          {canRedeem ? "Resgatar" : "Saldo insuf."}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {tab === "history" && (
+                <div className="space-y-2">
+                  {history === null ? (
+                    <p className="text-xs text-slate-400 text-center py-6">Carregando histórico…</p>
+                  ) : history.length === 0 ? (
+                    <p className="text-xs text-slate-400 text-center py-6">Nenhuma movimentação registrada.</p>
+                  ) : history.map((h) => {
+                    const isEarn = h.type === "EARN" || h.type === "ADJUST";
+                    return (
+                      <div key={h.id} className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/5">
+                        <div className={"size-9 rounded-lg grid place-items-center " + (isEarn ? "bg-accent-neon/15 text-accent-neon" : "bg-accent-orange/15 text-accent-orange")}>
+                          {isEarn ? <Plus className="size-4" /> : <Gift className="size-4" />}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm text-white truncate">{h.note ?? (isEarn ? "Pontos adicionados" : "Resgate de prêmio")}</p>
+                          <p className="text-[11px] text-slate-500">{fmtDate(h.createdAt)} · {h.type}</p>
+                        </div>
+                        <span className={"text-sm font-semibold " + (isEarn ? "text-accent-neon" : "text-accent-orange")}>
+                          {isEarn ? "+" : "−"}{h.amount}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </>
         )}
       </div>
     </div>
