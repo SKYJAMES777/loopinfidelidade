@@ -128,6 +128,20 @@ export const enrollByStoreCode = createServerFn({ method: "POST" })
   });
 
 const snapSchema = z.object({ id: z.string().uuid() });
+const tokenSchema = z.object({ token: z.string().uuid() });
+
+export const getCardSnapshotByToken = createServerFn({ method: "GET" })
+  .inputValidator((data: unknown) => tokenSchema.parse(data))
+  .handler(async ({ data }): Promise<CardSnapshot> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row, error } = await supabaseAdmin
+      .from("wallet_cards")
+      .select("id")
+      .eq("public_token", data.token)
+      .maybeSingle();
+    if (error || !row) throw new Error("Cartão não encontrado.");
+    return await getCardSnapshot({ data: { id: row.id } });
+  });
 
 export const getCardSnapshot = createServerFn({ method: "GET" })
   .inputValidator((data: unknown) => snapSchema.parse(data))
