@@ -28,7 +28,7 @@ export const Route = createFileRoute("/app/clientes")({
   component: ClientesPage,
 });
 
-type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE" | "BLOCKED";
+type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE";
 type SortKey = "name" | "createdAt" | "points" | "visits" | "tier";
 const TIER_ORDER: Record<CustomerRow["tier"], number> = { Bronze: 0, Prata: 1, Ouro: 2, Diamante: 3 };
 const PAGE_SIZE = 20;
@@ -56,7 +56,6 @@ function ClientesPage() {
     return rows.filter((c) => {
       if (status === "ACTIVE" && !c.enabled) return false;
       if (status === "INACTIVE" && c.enabled) return false;
-      if (status === "BLOCKED") return false; // reservado p/ futura flag de bloqueio
       if (!term) return true;
       const inName = c.name.toLowerCase().includes(term);
       const inCpf = digits.length > 0 && (c.cpf ?? "").includes(digits);
@@ -143,7 +142,6 @@ function ClientesPage() {
               ["ALL", "Todos", rows.length],
               ["ACTIVE", "Ativos", rows.filter((r) => r.enabled).length],
               ["INACTIVE", "Inativos", rows.filter((r) => !r.enabled).length],
-              ["BLOCKED", "Bloqueados", 0],
             ] as const).map(([k, label, count]) => (
               <button key={k} onClick={() => setStatus(k)}
                 className={`px-3 py-1.5 rounded-full text-xs border transition ${status === k ? "bg-white text-space-950 border-white font-semibold" : "border-white/10 text-slate-300 hover:bg-white/5"}`}>
