@@ -24,8 +24,7 @@ const nav = [
   { group: "Visão geral", items: [
     { to: "/app/dashboard", label: "Dashboard", icon: LayoutDashboard, exact: true },
     { to: "/app/clientes", label: "Clientes", icon: Users },
-    { to: "/app/wallet", label: "Wallet Digital", icon: Wallet },
-    { to: "/app/personalizar", label: "Personalizar Card", icon: Palette },
+    { to: "/app/personalizar", label: "Identidade Visual", icon: Palette },
     { to: "/app/qr-codes", label: "QR Codes", icon: QrCode },
     { to: "/app/instalar", label: "Instalar App", icon: Smartphone },
   ]},
