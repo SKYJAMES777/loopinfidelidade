@@ -16,7 +16,7 @@ function RelatoriosPage() {
       <div className="p-4 sm:p-6 lg:p-10 space-y-8">
         <PageHeader
           title="Análises detalhadas"
-          description="Vendas, ticket médio, retenção, categorias e cashback ao longo do tempo."
+          description="Vendas, ticket médio, retenção, categorias ao longo do tempo."
           action={
             <button className="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-space-950 text-sm font-semibold rounded-full hover:bg-slate-200 transition">
               <Download className="size-4" /> Exportar CSV

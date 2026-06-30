@@ -31,7 +31,7 @@ const features = [
   { icon: QrCode, title: "QR Codes Inteligentes", desc: "Um QR para a loja captar clientes e outro para cada cliente acumular pontos em segundos." },
   { icon: MessageCircle, title: "WhatsApp CRM", desc: "Campanhas segmentadas e chatbot automatizado integrados ao seu CRM em um só lugar." },
   { icon: BellRing, title: "Push por Geolocalização", desc: "Notifique clientes quando estiverem a 100m, 300m ou 1km do seu estabelecimento." },
-  { icon: Sparkles, title: "Pontos Cashback + Pontos Recompensas", desc: "Configure regras flexíveis de pontuação, e prêmios em poucos cliques." },
+  { icon: Sparkles, title: "Pontos & Recompensas", desc: "Configure regras flexíveis de pontuação, e prêmios em poucos cliques." },
   { icon: BarChart3, title: "CRM Inteligente", desc: "Frequência, ticket médio, recorrência e categorias favoritas em dashboards limpos." },
 ];
 
@@ -169,7 +169,7 @@ function Landing() {
       <section id="wallet" className="max-w-7xl mx-auto px-6 py-24 grid lg:grid-cols-2 gap-16 items-center">
         <div className="order-2 lg:order-1 relative max-w-sm mx-auto">
           <div className="absolute -inset-12 bg-accent-blue/15 blur-3xl rounded-full -z-10" />
-          <WalletCard cashback="R$ 142,00" name="Café Estelar" holder="Beatriz Costa" points="1.420 pts" tier="Gold" />
+          <WalletCard name="Café Estelar" holder="Beatriz Costa" points="1.420 pts" tier="Gold" />
         </div>
         <div className="order-1 lg:order-2">
           <p className="text-xs uppercase tracking-[0.22em] text-accent-blue font-semibold mb-3">Wallet Digital</p>
