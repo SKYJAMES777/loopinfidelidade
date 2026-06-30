@@ -134,12 +134,11 @@ export const getCardSnapshot = createServerFn({ method: "GET" })
     if (error) { console.error("[snap] err", error); throw new Error("Falha ao carregar o cartão."); }
     if (!card) throw new Error("Cartão não encontrado.");
 
-    const { data: txs } = await supabaseAdmin
-      .from("point_transactions")
-      .select("type, amount")
+    const { count: visitsCount } = await supabaseAdmin
+      .from("customer_visits")
+      .select("id", { count: "exact", head: true })
       .eq("card_id", card.id);
-
-    const visits = (txs ?? []).filter((t) => t.type === "EARN" || t.type === "ADJUST").length;
+    const visits = visitsCount ?? 0;
     const cashback = 0;
 
     const { data: custQr } = await supabaseAdmin
@@ -325,14 +324,12 @@ export const listMyCustomers = createServerFn({ method: "GET" })
     const ids = (cards ?? []).map((c) => c.id);
     const visitsByCard = new Map<string, number>();
     if (ids.length) {
-      const { data: txs } = await supabaseAdmin
-        .from("point_transactions")
-        .select("card_id, type")
+      const { data: vs } = await supabaseAdmin
+        .from("customer_visits")
+        .select("card_id")
         .in("card_id", ids);
-      for (const t of txs ?? []) {
-        if (t.type === "EARN" || t.type === "ADJUST") {
-          visitsByCard.set(t.card_id, (visitsByCard.get(t.card_id) ?? 0) + 1);
-        }
+      for (const v of vs ?? []) {
+        visitsByCard.set(v.card_id, (visitsByCard.get(v.card_id) ?? 0) + 1);
       }
     }
 
@@ -393,6 +390,16 @@ export const addPointsByCustomerCode = createServerFn({ method: "POST" })
     });
     if (txErr) throw new Error("Falha ao registrar pontos: " + txErr.message);
 
+    // Visita é independente da movimentação de pontos (FID-002).
+    // Registramos uma visita junto, mas em estrutura própria.
+    await supabaseAdmin.from("customer_visits").insert({
+      establishment_id: est.id,
+      card_id: card.id,
+      source: "POINTS_SCAN",
+      note: data.note ?? null,
+      created_by: userId,
+    });
+
     const newTotal = (card.points ?? 0) + data.amount;
     const { error: updErr } = await supabaseAdmin
       .from("wallet_cards").update({ points: newTotal }).eq("id", card.id);
@@ -450,16 +457,19 @@ export const getCustomerDetails = createServerFn({ method: "GET" })
     if (error || !card) throw new Error("Cliente não encontrado.");
     if (card.establishment_id !== est.id) throw new Error("Cliente pertence a outro estabelecimento.");
 
-    const { data: txs } = await supabaseAdmin
-      .from("point_transactions").select("type, created_at").eq("card_id", card.id)
+    const { data: vRows } = await supabaseAdmin
+      .from("customer_visits").select("created_at").eq("card_id", card.id)
       .order("created_at", { ascending: false });
-    const visits = (txs ?? []).filter((t) => t.type === "EARN" || t.type === "ADJUST").length;
-    const lastVisitAt = (txs ?? []).find((t) => t.type === "EARN" || t.type === "ADJUST")?.created_at ?? null;
+    const visits = vRows?.length ?? 0;
+    const lastVisitAt = vRows?.[0]?.created_at ?? null;
+
+    const { count: txCount } = await supabaseAdmin
+      .from("point_transactions").select("id", { count: "exact", head: true }).eq("card_id", card.id);
 
     const { count: redemptionCount } = await supabaseAdmin
       .from("voucher_redemptions").select("id", { count: "exact", head: true }).eq("card_id", card.id);
 
-    const hasMovements = (txs?.length ?? 0) > 0 || (redemptionCount ?? 0) > 0;
+    const hasMovements = (txCount ?? 0) > 0 || (redemptionCount ?? 0) > 0 || visits > 0;
 
     const { data: qr } = await supabaseAdmin
       .from("qr_codes").select("code").eq("card_id", card.id).eq("type", "CUSTOMER").maybeSingle();
