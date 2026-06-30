@@ -152,7 +152,7 @@ async function loadSnapshotByCardId(id: string): Promise<CardSnapshot> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: card, error } = await supabaseAdmin
       .from("wallet_cards")
-      .select("id, public_token, customer_name, points, establishment_id, establishments(name, wallet_design, logo_url, preferences)")
+      .select("id, public_token, customer_name, points, establishment_id, establishments(name, wallet_design, logo_url, preferences, description, phone, whatsapp, address, formatted_address, business_hours)")
       .eq("id", id)
       .maybeSingle();
     if (error) { console.error("[snap] err", error); throw new Error("Falha ao carregar o cartão."); }
@@ -177,7 +177,19 @@ async function loadSnapshotByCardId(id: string): Promise<CardSnapshot> {
         name?: string;
         wallet_design?: unknown;
         logo_url?: string | null;
-        preferences?: { tiers?: { bronze?: number; silver?: number; gold?: number; diamond?: number } } | null;
+        preferences?: {
+          program_name?: string;
+          currency_name?: string;
+          points_per_visit?: number;
+          points_per_purchase?: number;
+          tiers?: { bronze?: number; silver?: number; gold?: number; diamond?: number };
+        } | null;
+        description?: string | null;
+        phone?: string | null;
+        whatsapp?: string | null;
+        address?: string | null;
+        formatted_address?: string | null;
+        business_hours?: string | null;
       };
     }).establishments ?? {};
     const estName = est.name ?? "";
@@ -202,6 +214,9 @@ async function loadSnapshotByCardId(id: string): Promise<CardSnapshot> {
     };
     const tier = tierFromVisits(visits, est.preferences?.tiers ?? null);
 
+    const prefs = est.preferences ?? {};
+    const tiersPref = prefs.tiers ?? {};
+
     return {
       cardId: card.id,
       publicToken: card.public_token,
@@ -213,6 +228,26 @@ async function loadSnapshotByCardId(id: string): Promise<CardSnapshot> {
       customerCode: custQr?.code ?? card.id,
       tier,
       design,
+      establishment: {
+        description: est.description ?? null,
+        phone: est.phone ?? null,
+        whatsapp: est.whatsapp ?? null,
+        address: est.address ?? null,
+        formattedAddress: est.formatted_address ?? null,
+        businessHours: est.business_hours ?? null,
+      },
+      programRules: {
+        programName: prefs.program_name ?? "Programa Fidelidade",
+        currencyName: prefs.currency_name ?? "Pontos",
+        pointsPerVisit: prefs.points_per_visit ?? 10,
+        pointsPerPurchase: prefs.points_per_purchase ?? 1,
+        tiers: {
+          bronze: tiersPref.bronze ?? 1,
+          silver: tiersPref.silver ?? 5,
+          gold: tiersPref.gold ?? 10,
+          diamond: tiersPref.diamond ?? 20,
+        },
+      },
     };
 }
 
