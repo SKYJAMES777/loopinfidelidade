@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { useQueryClient } from "@tanstack/react-query";
 import { QrCode, Download, Share2, Smartphone, UserPlus, X, Sparkles, Link as LinkIcon, FileText, Copy, Gift, History, Plus, CreditCard, Barcode, Nfc } from "lucide-react";
 import QRCode from "qrcode";
 import jsPDF from "jspdf";
@@ -33,6 +34,7 @@ export const Route = createFileRoute("/app/qr-codes")({
 function QrPage() {
   const fetchQr = useServerFn(getOrCreateStoreQr);
   const enroll = useServerFn(enrollCustomerByOwner);
+  const qc = useQueryClient();
   const addPoints = useServerFn(addPointsByCustomerCode);
   const resolveCustomer = useServerFn(resolveCustomerByCode);
   const redeem = useServerFn(redeemRewardByOwner);
@@ -583,7 +585,7 @@ function AttendanceModal({ code, onClose, addPoints, resolveCustomer, redeem, fe
   );
 }
 
-function EnrollModal({ open, onClose, enroll }: { open: boolean; onClose: () => void; enroll: (args: { data: { name: string; cpf: string; email: string } }) => Promise<OwnerEnrollResult> }) {
+function EnrollModal({ open, onClose, enroll, onEnrolled }: { open: boolean; onClose: () => void; enroll: (args: { data: { name: string; cpf: string; email: string } }) => Promise<OwnerEnrollResult>; onEnrolled?: () => void }) {
   const [name, setName] = useState("");
   const [cpf, setCpf] = useState("");
   const [email, setEmail] = useState("");
@@ -608,6 +610,7 @@ function EnrollModal({ open, onClose, enroll }: { open: boolean; onClose: () => 
       const r = await enroll({ data: { name: name.trim(), cpf: cpf.trim(), email: email.trim() } });
       setResult(r);
       toast.success("Cliente cadastrado!");
+      onEnrolled?.();
     } catch (err) {
       console.error(err);
       toast.error(err instanceof Error ? err.message : "Falha ao cadastrar.");
