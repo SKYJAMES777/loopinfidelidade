@@ -4,7 +4,6 @@ import { Logo } from "./Logo";
 export type WalletBrand = {
   name?: string;
   holder?: string;
-  cashback?: string;
   points?: string;
   tier?: string;
   /** Emoji or single-letter mark shown in place of the merchant logo */
@@ -19,7 +18,6 @@ export type WalletBrand = {
 export function WalletCard({
   name = "Seu cartão",
   holder = "Nome do cliente",
-  cashback = "R$ 0,00",
   points = "0 pts",
   tier = "Padrão",
   emoji,
@@ -49,9 +47,9 @@ export function WalletCard({
         </div>
 
         <div className="space-y-1">
-          <p className="text-[10px] uppercase tracking-widest opacity-70">Saldo Cashback</p>
-          <p className="text-4xl font-bold tracking-tighter">{cashback}</p>
-          <p className="text-xs opacity-80">{points} • Nível {tier}</p>
+          <p className="text-[10px] uppercase tracking-widest opacity-70">Saldo de pontos</p>
+          <p className="text-4xl font-bold tracking-tighter">{points}</p>
+          <p className="text-xs opacity-80">Nível {tier}</p>
         </div>
 
         <div className="flex items-end justify-between pt-5 border-t border-white/25">

@@ -1,7 +1,7 @@
 {
   "name": "Loopin — Fidelização inteligente",
   "short_name": "Loopin",
-  "description": "Wallet digital, cashback, pontos e CRM em um único app.",
+  "description": "Wallet digital, pontos e CRM em um único app.",
   "start_url": "/app",
   "scope": "/",
   "display": "standalone",
