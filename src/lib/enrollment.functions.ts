@@ -400,3 +400,165 @@ export const addPointsByCustomerCode = createServerFn({ method: "POST" })
 
     return { cardId: card.id, customerName: card.customer_name, amount: data.amount, totalPoints: newTotal };
   });
+
+// =================== Detalhes / Edição / Exclusão ===========================
+
+export type CustomerDetails = {
+  id: string;
+  name: string;
+  cpf: string | null;
+  email: string | null;
+  phone: string | null;
+  points: number;
+  visits: number;
+  lastVisitAt: string | null;
+  createdAt: string;
+  enabled: boolean;
+  tier: "Bronze" | "Prata" | "Ouro" | "Diamante";
+  customerCode: string | null;
+  hasMovements: boolean;
+};
+
+function tierFromPoints(points: number, tiers?: { bronze?: number; silver?: number; gold?: number; diamond?: number } | null): CustomerDetails["tier"] {
+  const t = tiers ?? {};
+  const diamond = Number(t.diamond ?? 20);
+  const gold = Number(t.gold ?? 10);
+  const silver = Number(t.silver ?? 5);
+  if (points >= diamond) return "Diamante";
+  if (points >= gold) return "Ouro";
+  if (points >= silver) return "Prata";
+  return "Bronze";
+}
+
+const customerIdSchema = z.object({ cardId: z.string().uuid() });
+
+export const getCustomerDetails = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => customerIdSchema.parse(d))
+  .handler(async ({ data, context }): Promise<CustomerDetails> => {
+    const { userId } = context;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: est } = await supabaseAdmin.from("establishments")
+      .select("id, preferences").eq("owner_id", userId).maybeSingle();
+    if (!est) throw new Error("Estabelecimento não encontrado.");
+
+    const { data: card, error } = await supabaseAdmin
+      .from("wallet_cards")
+      .select("id, customer_name, customer_cpf, customer_email, customer_phone, points, enabled, created_at, establishment_id")
+      .eq("id", data.cardId).maybeSingle();
+    if (error || !card) throw new Error("Cliente não encontrado.");
+    if (card.establishment_id !== est.id) throw new Error("Cliente pertence a outro estabelecimento.");
+
+    const { data: txs } = await supabaseAdmin
+      .from("point_transactions").select("type, created_at").eq("card_id", card.id)
+      .order("created_at", { ascending: false });
+    const visits = (txs ?? []).filter((t) => t.type === "EARN" || t.type === "ADJUST").length;
+    const lastVisitAt = (txs ?? []).find((t) => t.type === "EARN" || t.type === "ADJUST")?.created_at ?? null;
+
+    const { count: redemptionCount } = await supabaseAdmin
+      .from("voucher_redemptions").select("id", { count: "exact", head: true }).eq("card_id", card.id);
+
+    const hasMovements = (txs?.length ?? 0) > 0 || (redemptionCount ?? 0) > 0;
+
+    const { data: qr } = await supabaseAdmin
+      .from("qr_codes").select("code").eq("card_id", card.id).eq("type", "CUSTOMER").maybeSingle();
+
+    const prefs = (est.preferences ?? {}) as { tiers?: { bronze?: number; silver?: number; gold?: number; diamond?: number } };
+
+    return {
+      id: card.id,
+      name: card.customer_name,
+      cpf: card.customer_cpf,
+      email: card.customer_email,
+      phone: card.customer_phone,
+      points: card.points ?? 0,
+      visits,
+      lastVisitAt,
+      createdAt: card.created_at,
+      enabled: card.enabled,
+      tier: tierFromPoints(card.points ?? 0, prefs.tiers),
+      customerCode: qr?.code ?? null,
+      hasMovements,
+    };
+  });
+
+const updateCustomerSchema = z.object({
+  cardId: z.string().uuid(),
+  name: nameField,
+  cpf: cpfField,
+  email: emailField,
+  phone: z.string().trim().max(40).optional().nullable().transform((v) => (v ? v : null)),
+});
+
+export const updateCustomer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => updateCustomerSchema.parse(d))
+  .handler(async ({ data, context }): Promise<{ ok: true }> => {
+    const { userId } = context;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: est } = await supabaseAdmin.from("establishments")
+      .select("id").eq("owner_id", userId).maybeSingle();
+    if (!est) throw new Error("Estabelecimento não encontrado.");
+
+    const { data: card } = await supabaseAdmin
+      .from("wallet_cards").select("id, establishment_id").eq("id", data.cardId).maybeSingle();
+    if (!card || card.establishment_id !== est.id) throw new Error("Cliente não encontrado.");
+
+    const { error } = await supabaseAdmin.from("wallet_cards").update({
+      customer_name: data.name,
+      customer_cpf: data.cpf,
+      customer_email: data.email,
+      customer_phone: data.phone,
+    }).eq("id", card.id);
+    if (error) throw new Error("Falha ao atualizar cliente: " + error.message);
+    return { ok: true };
+  });
+
+const toggleSchema = z.object({ cardId: z.string().uuid(), enabled: z.boolean() });
+
+export const setCustomerEnabled = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => toggleSchema.parse(d))
+  .handler(async ({ data, context }): Promise<{ ok: true; enabled: boolean }> => {
+    const { userId } = context;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: est } = await supabaseAdmin.from("establishments")
+      .select("id").eq("owner_id", userId).maybeSingle();
+    if (!est) throw new Error("Estabelecimento não encontrado.");
+    const { data: card } = await supabaseAdmin
+      .from("wallet_cards").select("id, establishment_id").eq("id", data.cardId).maybeSingle();
+    if (!card || card.establishment_id !== est.id) throw new Error("Cliente não encontrado.");
+    const { error } = await supabaseAdmin.from("wallet_cards").update({ enabled: data.enabled }).eq("id", card.id);
+    if (error) throw new Error("Falha ao atualizar status: " + error.message);
+    return { ok: true, enabled: data.enabled };
+  });
+
+export const deleteCustomer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => customerIdSchema.parse(d))
+  .handler(async ({ data, context }): Promise<{ ok: true }> => {
+    const { userId } = context;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: est } = await supabaseAdmin.from("establishments")
+      .select("id").eq("owner_id", userId).maybeSingle();
+    if (!est) throw new Error("Estabelecimento não encontrado.");
+    const { data: card } = await supabaseAdmin
+      .from("wallet_cards").select("id, establishment_id").eq("id", data.cardId).maybeSingle();
+    if (!card || card.establishment_id !== est.id) throw new Error("Cliente não encontrado.");
+
+    const { count: txCount } = await supabaseAdmin
+      .from("point_transactions").select("id", { count: "exact", head: true }).eq("card_id", card.id);
+    const { count: rdCount } = await supabaseAdmin
+      .from("voucher_redemptions").select("id", { count: "exact", head: true }).eq("card_id", card.id);
+    if ((txCount ?? 0) > 0 || (rdCount ?? 0) > 0) {
+      throw new Error("Cliente possui movimentações. Desative-o em vez de excluir.");
+    }
+
+    // Remove QR codes vinculados e depois o cartão.
+    await supabaseAdmin.from("qr_codes").delete().eq("card_id", card.id);
+    const { error } = await supabaseAdmin.from("wallet_cards").delete().eq("id", card.id);
+    if (error) throw new Error("Falha ao excluir cliente: " + error.message);
+    return { ok: true };
+  });
