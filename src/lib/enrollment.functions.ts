@@ -81,7 +81,10 @@ const enrollSchema = z.object({
   code: z.string().min(2).max(80),
   name: nameField,
   cpf: cpfField,
-  email: emailField,
+  phone: z.string().trim().min(8, "Telefone obrigatório.").max(40),
+  email: z.string().trim().max(180).optional().nullable()
+    .transform((v) => (v ? v.toLowerCase() : null))
+    .refine((v) => v === null || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), { message: "E-mail inválido." }),
 });
 
 export const enrollByStoreCode = createServerFn({ method: "POST" })
@@ -116,6 +119,7 @@ export const enrollByStoreCode = createServerFn({ method: "POST" })
         customer_name: data.name,
         customer_cpf: data.cpf,
         customer_email: data.email,
+        customer_phone: data.phone,
         points: 0,
         enabled: true,
       })
