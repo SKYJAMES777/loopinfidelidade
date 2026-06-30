@@ -1,6 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import {
+  DEFAULT_WALLET_DESIGN,
+  type WalletDesign,
+  type WalletTemplate,
+} from "@/lib/establishment-profile.functions";
 
 export type EnrollResult = { cardId: string };
 
@@ -12,6 +17,8 @@ export type CardSnapshot = {
   cashback: number;
   visits: number;
   customerCode: string;
+  tier: "Bronze" | "Prata" | "Ouro" | "Diamante";
+  design: WalletDesign;
 };
 
 export type CardHistoryRow = {
@@ -128,7 +135,7 @@ export const getCardSnapshot = createServerFn({ method: "GET" })
 
     const { data: card, error } = await supabaseAdmin
       .from("wallet_cards")
-      .select("id, customer_name, points, establishment_id, establishments(name)")
+      .select("id, customer_name, points, establishment_id, establishments(name, wallet_design, logo_url, preferences)")
       .eq("id", data.id)
       .maybeSingle();
     if (error) { console.error("[snap] err", error); throw new Error("Falha ao carregar o cartão."); }
@@ -148,7 +155,35 @@ export const getCardSnapshot = createServerFn({ method: "GET" })
       .eq("type", "CUSTOMER")
       .maybeSingle();
 
-    const estName = (card as unknown as { establishments?: { name: string } }).establishments?.name ?? "";
+    const est = (card as unknown as {
+      establishments?: {
+        name?: string;
+        wallet_design?: unknown;
+        logo_url?: string | null;
+        preferences?: { tiers?: { bronze?: number; silver?: number; gold?: number; diamond?: number } } | null;
+      };
+    }).establishments ?? {};
+    const estName = est.name ?? "";
+
+    // Normaliza configuração visual do estabelecimento (template + cores + logo)
+    const rawDesign = (est.wallet_design ?? {}) as Record<string, unknown>;
+    const hex = (v: unknown, fb: string) =>
+      typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : fb;
+    const tpl = rawDesign.template;
+    const template: WalletTemplate =
+      tpl === "minimal" || tpl === "dark" || tpl === "light" || tpl === "modern"
+        ? tpl
+        : DEFAULT_WALLET_DESIGN.template;
+    const design: WalletDesign = {
+      template,
+      primary: hex(rawDesign.primary, DEFAULT_WALLET_DESIGN.primary),
+      secondary: hex(rawDesign.secondary, DEFAULT_WALLET_DESIGN.secondary),
+      logo_url:
+        (typeof rawDesign.logo_url === "string" && rawDesign.logo_url.length > 0
+          ? rawDesign.logo_url
+          : est.logo_url) ?? null,
+    };
+    const tier = tierFromVisits(visits, est.preferences?.tiers ?? null);
 
     return {
       cardId: card.id,
@@ -158,6 +193,8 @@ export const getCardSnapshot = createServerFn({ method: "GET" })
       cashback,
       visits,
       customerCode: custQr?.code ?? card.id,
+      tier,
+      design,
     };
   });
 

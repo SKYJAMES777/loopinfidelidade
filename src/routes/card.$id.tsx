@@ -85,23 +85,7 @@ function CardLanding() {
 
         {error && <div className="rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-sm p-3">{error}</div>}
 
-        <article className="relative rounded-3xl overflow-hidden p-6 bg-gradient-to-br from-accent-orange via-accent-orange/70 to-accent-blue/60 text-white shadow-2xl">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(255,255,255,0.25),transparent_55%)]" />
-          <div className="relative">
-            <div className="text-[10px] uppercase tracking-widest opacity-80">Loopin · {snap?.establishmentName ?? "cartão fidelidade"}</div>
-            <h1 className="text-2xl font-bold mt-1">{snap?.customerName ?? "Seu cartão"}</h1>
-            <div className="mt-6 grid grid-cols-2 gap-3">
-              <Stat label="Pontos acumulados" value={String(snap?.points ?? 0)} />
-              <Stat label="Visitas" value={String(snap?.visits ?? 0)} />
-            </div>
-            <div className="mt-5 flex items-center justify-between pt-4 border-t border-white/25 gap-3">
-              <div className="text-xs opacity-80">Apresente este QR no caixa</div>
-              <div className="bg-white rounded-xl p-1.5 grid place-items-center">
-                <canvas ref={canvasRef} className="size-24" />
-              </div>
-            </div>
-          </div>
-        </article>
+        <DynamicWalletCard snap={snap} canvasRef={canvasRef} />
 
         <div className="grid grid-cols-2 gap-3">
           <button disabled className="text-left rounded-2xl bg-white/[0.03] border border-white/10 p-4 opacity-60 cursor-not-allowed">
@@ -203,10 +187,122 @@ function CardLanding() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="bg-white/10 backdrop-blur rounded-xl px-3 py-2">
+    <div className="rounded-xl px-3 py-2" style={{ background: "rgba(255,255,255,0.15)" }}>
       <div className="text-[10px] uppercase tracking-widest opacity-70">{label}</div>
       <div className="text-sm font-bold mt-0.5">{value}</div>
     </div>
+  );
+}
+
+// --- Renderização dinâmica baseada na configuração visual do estabelecimento
+function hexToRgb(hex: string) {
+  const v = hex.replace("#", "");
+  const n = parseInt(v.length === 3 ? v.split("").map((c) => c + c).join("") : v, 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+function luminance(hex: string) {
+  const { r, g, b } = hexToRgb(hex);
+  const [R, G, B] = [r, g, b].map((c) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * R + 0.7152 * G + 0.0722 * B;
+}
+function contrastText(bg: string) {
+  return luminance(bg) > 0.5 ? "#0a0a0a" : "#ffffff";
+}
+
+function surfaceFor(design: CardSnapshot["design"]): React.CSSProperties {
+  const { template, primary, secondary } = design;
+  switch (template) {
+    case "minimal":
+      return { background: "#ffffff", color: "#0a0a0a", border: `1px solid ${primary}` };
+    case "dark":
+      return { background: `linear-gradient(160deg, #0b1220 0%, ${primary} 100%)`, color: "#ffffff" };
+    case "light":
+      return { background: `linear-gradient(160deg, #ffffff 0%, ${secondary}33 100%)`, color: "#0a0a0a" };
+    case "modern":
+    default:
+      return {
+        backgroundImage: `linear-gradient(135deg, ${primary} 0%, ${secondary} 100%)`,
+        color: contrastText(primary),
+      };
+  }
+}
+
+function DynamicWalletCard({
+  snap,
+  canvasRef,
+}: {
+  snap: CardSnapshot | null;
+  canvasRef: React.RefObject<HTMLCanvasElement | null>;
+}) {
+  const design = snap?.design ?? {
+    template: "modern" as const,
+    primary: "#6366f1",
+    secondary: "#ec4899",
+    logo_url: null,
+  };
+  const style = surfaceFor(design);
+  const text = (style.color as string) || "#fff";
+  const subtle = text === "#ffffff" ? "rgba(255,255,255,0.75)" : "rgba(0,0,0,0.65)";
+  const divider = text === "#ffffff" ? "rgba(255,255,255,0.25)" : "rgba(0,0,0,0.18)";
+  const brand = snap?.establishmentName || "cartão fidelidade";
+
+  return (
+    <article className="relative rounded-3xl overflow-hidden p-6 shadow-2xl" style={style}>
+      <div
+        className="absolute top-0 right-0 size-48 rounded-full blur-3xl opacity-40 pointer-events-none"
+        style={{ background: design.secondary, transform: "translate(30%,-30%)" }}
+      />
+      <div className="relative">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[10px] uppercase tracking-widest" style={{ color: subtle }}>
+              Loopin · {brand}
+            </div>
+            <h1 className="text-2xl font-bold mt-1 truncate">{snap?.customerName ?? "Seu cartão"}</h1>
+            <p className="text-[11px] mt-0.5" style={{ color: subtle }}>
+              Categoria: {snap?.tier ?? "Bronze"}
+            </p>
+          </div>
+          <div
+            className="size-12 rounded-xl overflow-hidden grid place-items-center text-base font-bold shrink-0"
+            style={{ background: "rgba(255,255,255,0.2)", color: text }}
+          >
+            {design.logo_url ? (
+              <img
+                src={design.logo_url}
+                alt="logo"
+                className="size-full object-cover"
+                onError={(e) => {
+                  (e.currentTarget as HTMLImageElement).style.display = "none";
+                }}
+              />
+            ) : (
+              <span>{brand.charAt(0).toUpperCase()}</span>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-6 grid grid-cols-2 gap-3">
+          <Stat label="Pontos acumulados" value={String(snap?.points ?? 0)} />
+          <Stat label="Visitas" value={String(snap?.visits ?? 0)} />
+        </div>
+
+        <div
+          className="mt-5 flex items-center justify-between pt-4 gap-3"
+          style={{ borderTop: `1px solid ${divider}` }}
+        >
+          <div className="text-xs" style={{ color: subtle }}>
+            Apresente este QR no caixa
+          </div>
+          <div className="bg-white rounded-xl p-1.5 grid place-items-center">
+            <canvas ref={canvasRef} className="size-24" />
+          </div>
+        </div>
+      </div>
+    </article>
   );
 }
 
