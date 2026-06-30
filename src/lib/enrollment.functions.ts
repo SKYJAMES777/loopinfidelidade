@@ -1,6 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import {
+  DEFAULT_WALLET_DESIGN,
+  type WalletDesign,
+  type WalletTemplate,
+} from "@/lib/establishment-profile.functions";
 
 export type EnrollResult = { cardId: string };
 
@@ -12,6 +17,8 @@ export type CardSnapshot = {
   cashback: number;
   visits: number;
   customerCode: string;
+  tier: "Bronze" | "Prata" | "Ouro" | "Diamante";
+  design: WalletDesign;
 };
 
 export type CardHistoryRow = {
