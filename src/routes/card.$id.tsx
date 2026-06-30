@@ -17,7 +17,7 @@ export const Route = createFileRoute("/card/$id")({
   head: () => ({
     meta: [
       { title: "Seu cartão fidelidade — Loopin" },
-      { name: "description", content: "Acompanhe pontos, cashback e prêmios do seu cartão Loopin." },
+      { name: "description", content: "Acompanhe seus pontos e prêmios do seu cartão Loopin." },
     ],
   }),
   component: CardLanding,
@@ -92,7 +92,7 @@ function CardLanding() {
             <h1 className="text-2xl font-bold mt-1">{snap?.customerName ?? "Seu cartão"}</h1>
             <div className="mt-6 grid grid-cols-3 gap-3">
               <Stat label="Pontos" value={String(snap?.points ?? 0)} />
-              <Stat label="Cashback" value={`R$ ${(snap?.cashback ?? 0).toFixed(2).replace(".", ",")}`} />
+              <Stat label="Saldo" value={String(snap?.points ?? 0)} />
               <Stat label="Visitas" value={String(snap?.visits ?? 0)} />
             </div>
             <div className="mt-5 flex items-center justify-between pt-4 border-t border-white/25 gap-3">
