@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, UserPlus, X, Pencil, Trash2, Power, QrCode as QrIcon, Share2, Printer, CreditCard, Plus, MapPin, Eye, MoreVertical, Link2 } from "lucide-react";
+import { Search, UserPlus, X, Pencil, Trash2, Power, QrCode as QrIcon, Share2, Printer, CreditCard, Plus, Eye, MoreVertical, Link2 } from "lucide-react";
 import { TopBar } from "@/components/loopin/TopBar";
 import { PageHeader } from "@/components/loopin/PageHeader";
 import { EmptyState } from "@/components/loopin/EmptyState";
@@ -15,7 +15,6 @@ import {
   setCustomerEnabled,
   deleteCustomer,
   addPointsToCard,
-  registerVisit,
   type CustomerDetails,
   type CustomerRow,
 } from "@/lib/enrollment.functions";
