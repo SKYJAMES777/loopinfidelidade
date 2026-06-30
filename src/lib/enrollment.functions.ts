@@ -84,12 +84,12 @@ export const enrollByStoreCode = createServerFn({ method: "POST" })
     // Card existente pelo CPF neste establishment?
     const { data: existing } = await supabaseAdmin
       .from("wallet_cards")
-      .select("id")
+      .select("id, public_token")
       .eq("establishment_id", storeQr.establishment_id)
       .eq("customer_cpf", data.cpf)
       .maybeSingle();
 
-    if (existing) return { cardId: existing.id };
+    if (existing) return { cardId: existing.id, publicToken: existing.public_token };
 
     const { data: card, error: cardErr } = await supabaseAdmin
       .from("wallet_cards")
@@ -101,7 +101,7 @@ export const enrollByStoreCode = createServerFn({ method: "POST" })
         points: 0,
         enabled: true,
       })
-      .select("id").single();
+      .select("id, public_token").single();
     if (cardErr) {
       console.error("[enroll] cardErr", cardErr);
       throw new Error("Não foi possível criar seu cartão: " + cardErr.message);
@@ -124,7 +124,7 @@ export const enrollByStoreCode = createServerFn({ method: "POST" })
       attempt += 1;
     }
 
-    return { cardId: card.id };
+    return { cardId: card.id, publicToken: card.public_token };
   });
 
 const snapSchema = z.object({ id: z.string().uuid() });
