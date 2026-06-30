@@ -10,7 +10,6 @@ export function AddPointsModal({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const points = amount ? Math.floor(Number(amount) || 0) : 0;
-  const cashback = amount ? (Number(amount) * 0.05).toFixed(2) : "0,00";
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -54,8 +53,8 @@ export function AddPointsModal({ children }: { children: ReactNode }) {
           </div>
 
           <div className="p-3 rounded-xl bg-accent-neon/10 border border-accent-neon/20 flex items-center justify-between">
-            <span className="text-xs text-slate-300">Cashback gerado (5%)</span>
-            <span className="text-sm font-bold text-accent-neon">R$ {cashback}</span>
+            <span className="text-xs text-slate-300">Pontos a creditar</span>
+            <span className="text-sm font-bold text-accent-neon">{points} pts</span>
           </div>
         </div>
 
@@ -65,7 +64,7 @@ export function AddPointsModal({ children }: { children: ReactNode }) {
             onClick={() => {
               setOpen(false);
               setAmount("");
-              toast.success(`${points} pontos adicionados ao cliente!`, { description: `Cashback de R$ ${cashback} disponível na Wallet.` });
+              toast.success(`${points} pontos adicionados ao cliente!`, { description: `Saldo de pontos atualizado na carteira do cliente.` });
             }}
             className="px-5 py-2.5 bg-white text-space-950 text-sm font-semibold rounded-full hover:bg-slate-200 transition"
           >

@@ -49,9 +49,8 @@ function PwaCards() {
                 <QrCode className="size-4" />
               </button>
             </div>
-            <div className="relative mt-5 grid grid-cols-3 gap-3">
-              <Stat label="Pontos" value={c.points.toLocaleString("pt-BR")} />
-              <Stat label="Cashback" value={`R$ ${c.cashback.toFixed(2)}`} />
+            <div className="relative mt-5 grid grid-cols-2 gap-3">
+              <Stat label="Pontos acumulados" value={c.points.toLocaleString("pt-BR")} />
               <Stat label="Visitas" value={String(c.visits)} />
             </div>
             {c.promo && (
