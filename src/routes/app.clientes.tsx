@@ -206,7 +206,6 @@ function ClientesPage() {
                         onView={() => setSelectedId(c.id)}
                         onEdit={() => setSelectedId(c.id)}
                         onAddPoints={() => setPointsFor(c)}
-                        onQr={() => setQrFor(c)}
                       />
                     </td>
                   </tr>
@@ -240,7 +239,6 @@ function ClientesPage() {
                   onView={() => setSelectedId(c.id)}
                   onEdit={() => setSelectedId(c.id)}
                   onAddPoints={() => setPointsFor(c)}
-                  onQr={() => setQrFor(c)}
                 />
               </div>
             ))}
@@ -271,9 +269,6 @@ function ClientesPage() {
       )}
       {pointsFor && (
         <QuickPointsModal row={pointsFor} onClose={() => setPointsFor(null)} onDone={refresh} />
-      )}
-      {qrFor && (
-        <QuickQrModal row={qrFor} onClose={() => setQrFor(null)} />
       )}
     </>
   );
