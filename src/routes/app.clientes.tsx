@@ -41,7 +41,6 @@ function ClientesPage() {
   const [open, setOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pointsFor, setPointsFor] = useState<CustomerRow | null>(null);
-  const [qrFor, setQrFor] = useState<CustomerRow | null>(null);
   const list = useServerFn(listMyCustomers);
   const qc = useQueryClient();
   const { data: rows = [], isLoading } = useQuery({
