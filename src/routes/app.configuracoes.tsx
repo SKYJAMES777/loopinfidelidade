@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Bell, MapPin, Send, Loader2, Building2, Sliders, ShieldCheck, Award } from "lucide-react";
+import { Bell, MapPin, Send, Loader2, Building2, Sliders, ShieldCheck, Award, Phone, Clock } from "lucide-react";
 import { TopBar } from "@/components/loopin/TopBar";
 import { PageHeader } from "@/components/loopin/PageHeader";
 import {
@@ -48,12 +48,25 @@ function ConfigPage() {
     email: "",
     logo_url: "",
     address: "",
+    address_number: "",
+    neighborhood: "",
     city: "",
     state: "",
     cep: "",
+    business_hours: "",
+    business_days: [] as string[],
   });
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setForm((f) => ({ ...f, [k]: e.target.value }));
+  const set =
+    (k: keyof typeof form) =>
+    (e: React.ChangeEvent<HTMLInputElement>) =>
+      setForm((f) => ({ ...f, [k]: e.target.value }));
+  const toggleDay = (day: string) =>
+    setForm((f) => ({
+      ...f,
+      business_days: f.business_days.includes(day)
+        ? f.business_days.filter((d) => d !== day)
+        : [...f.business_days, day],
+    }));
 
   const [prefs, setPrefs] = useState<EstablishmentPreferences>(DEFAULT_PREFERENCES);
 
@@ -69,9 +82,13 @@ function ConfigPage() {
         email: data.email ?? "",
         logo_url: data.logo_url ?? "",
         address: data.address ?? "",
+        address_number: data.address_number ?? "",
+        neighborhood: data.neighborhood ?? "",
         city: data.city ?? "",
         state: data.state ?? "",
         cep: data.cep ?? "",
+        business_hours: data.business_hours ?? "",
+        business_days: data.business_days ?? [],
       });
       setPrefs(data.preferences ?? DEFAULT_PREFERENCES);
     }
@@ -90,9 +107,13 @@ function ConfigPage() {
           email: form.email || null,
           logo_url: form.logo_url || null,
           address: form.address || null,
+          address_number: form.address_number || null,
+          neighborhood: form.neighborhood || null,
           city: form.city || null,
           state: form.state || null,
           cep: form.cep || null,
+          business_hours: form.business_hours || null,
+          business_days: form.business_days.length ? form.business_days : null,
         },
       }),
     onSuccess: () => {
