@@ -302,6 +302,9 @@ export type CustomerRow = {
   points: number;
   visits: number;
   createdAt: string;
+  enabled: boolean;
+  tier: "Bronze" | "Prata" | "Ouro" | "Diamante";
+  customerCode: string | null;
 };
 
 export const listMyCustomers = createServerFn({ method: "GET" })
@@ -311,18 +314,19 @@ export const listMyCustomers = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { data: est } = await supabaseAdmin
-      .from("establishments").select("id").eq("owner_id", userId).maybeSingle();
+      .from("establishments").select("id, preferences").eq("owner_id", userId).maybeSingle();
     if (!est) return [];
 
     const { data: cards, error } = await supabaseAdmin
       .from("wallet_cards")
-      .select("id, customer_name, customer_phone, customer_cpf, customer_email, points, created_at")
+      .select("id, customer_name, customer_phone, customer_cpf, customer_email, points, created_at, enabled")
       .eq("establishment_id", est.id)
       .order("created_at", { ascending: false });
     if (error) { console.error("[listMyCustomers]", error); throw new Error("Falha ao carregar clientes."); }
 
     const ids = (cards ?? []).map((c) => c.id);
     const visitsByCard = new Map<string, number>();
+    const codesByCard = new Map<string, string>();
     if (ids.length) {
       const { data: vs } = await supabaseAdmin
         .from("customer_visits")
@@ -331,7 +335,17 @@ export const listMyCustomers = createServerFn({ method: "GET" })
       for (const v of vs ?? []) {
         visitsByCard.set(v.card_id, (visitsByCard.get(v.card_id) ?? 0) + 1);
       }
+      const { data: qrs } = await supabaseAdmin
+        .from("qr_codes")
+        .select("card_id, code")
+        .in("card_id", ids)
+        .eq("type", "CUSTOMER");
+      for (const q of qrs ?? []) {
+        if (q.card_id) codesByCard.set(q.card_id, q.code);
+      }
     }
+
+    const prefs = ((est as unknown as { preferences?: { tiers?: { bronze?: number; silver?: number; gold?: number; diamond?: number } } }).preferences ?? {});
 
     return (cards ?? []).map((c) => ({
       id: c.id,
@@ -342,6 +356,9 @@ export const listMyCustomers = createServerFn({ method: "GET" })
       points: c.points ?? 0,
       visits: visitsByCard.get(c.id) ?? 0,
       createdAt: c.created_at,
+      enabled: c.enabled,
+      tier: tierFromPoints(c.points ?? 0, prefs.tiers),
+      customerCode: codesByCard.get(c.id) ?? null,
     }));
   });
 
