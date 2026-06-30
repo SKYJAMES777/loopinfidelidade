@@ -858,6 +858,8 @@ function EditCustomerForm({ customer, onCancel, onSaved }:
   const [cpf, setCpf] = useState(customer.cpf ? maskCpfCrm(customer.cpf) : "");
   const [email, setEmail] = useState(customer.email ?? "");
   const [phone, setPhone] = useState(customer.phone ?? "");
+  const [birthDate, setBirthDate] = useState(customer.birthDate ?? "");
+  const [notes, setNotes] = useState(customer.notes ?? "");
   const [loading, setLoading] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
@@ -871,6 +873,8 @@ function EditCustomerForm({ customer, onCancel, onSaved }:
         cpf: cpf.trim(),
         email: email.trim(),
         phone: phone.trim() || null,
+        birthDate: birthDate.trim() || null,
+        notes: notes.trim() || null,
       } });
       toast.success("Cliente atualizado.");
       onSaved();
@@ -901,6 +905,16 @@ function EditCustomerForm({ customer, onCancel, onSaved }:
         <input value={phone} onChange={(e) => setPhone(e.target.value)}
           placeholder="(11) 90000-0000"
           className="mt-1 w-full bg-space-950 border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-accent-blue" />
+      </div>
+      <div>
+        <label className="text-xs uppercase tracking-widest text-slate-400">Data de nascimento <span className="normal-case text-slate-500">(opcional)</span></label>
+        <input type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)}
+          className="mt-1 w-full bg-space-950 border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-accent-blue" />
+      </div>
+      <div>
+        <label className="text-xs uppercase tracking-widest text-slate-400">Observações <span className="normal-case text-slate-500">(opcional)</span></label>
+        <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={1000}
+          className="mt-1 w-full bg-space-950 border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-accent-blue resize-none" />
       </div>
       <div className="flex gap-2 pt-2">
         <button type="button" onClick={onCancel} className="flex-1 py-3 rounded-full border border-white/10 text-slate-200 hover:bg-white/5">
