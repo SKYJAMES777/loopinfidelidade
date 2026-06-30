@@ -562,7 +562,9 @@ export const deleteCustomer = createServerFn({ method: "POST" })
       .from("point_transactions").select("id", { count: "exact", head: true }).eq("card_id", card.id);
     const { count: rdCount } = await supabaseAdmin
       .from("voucher_redemptions").select("id", { count: "exact", head: true }).eq("card_id", card.id);
-    if ((txCount ?? 0) > 0 || (rdCount ?? 0) > 0) {
+    const { count: vsCount } = await supabaseAdmin
+      .from("customer_visits").select("id", { count: "exact", head: true }).eq("card_id", card.id);
+    if ((txCount ?? 0) > 0 || (rdCount ?? 0) > 0 || (vsCount ?? 0) > 0) {
       throw new Error("Cliente possui movimentações. Desative-o em vez de excluir.");
     }
 
