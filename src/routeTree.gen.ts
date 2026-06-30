@@ -31,6 +31,7 @@ import { Route as AppRelatoriosRouteImport } from './routes/app.relatorios'
 import { Route as AppQrCodesRouteImport } from './routes/app.qr-codes'
 import { Route as AppPushRouteImport } from './routes/app.push'
 import { Route as AppPremiosRouteImport } from './routes/app.premios'
+import { Route as AppPreferenciasRouteImport } from './routes/app.preferencias'
 import { Route as AppPersonalizarRouteImport } from './routes/app.personalizar'
 import { Route as AppLoginRouteImport } from './routes/app.login'
 import { Route as AppInstalarRouteImport } from './routes/app.instalar'
@@ -161,6 +162,11 @@ const AppPremiosRoute = AppPremiosRouteImport.update({
   path: '/premios',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPreferenciasRoute = AppPreferenciasRouteImport.update({
+  id: '/preferencias',
+  path: '/preferencias',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppPersonalizarRoute = AppPersonalizarRouteImport.update({
   id: '/personalizar',
   path: '/personalizar',
@@ -284,6 +290,7 @@ export interface FileRoutesByFullPath {
   '/app/instalar': typeof AppInstalarRoute
   '/app/login': typeof AppLoginRoute
   '/app/personalizar': typeof AppPersonalizarRoute
+  '/app/preferencias': typeof AppPreferenciasRoute
   '/app/premios': typeof AppPremiosRoute
   '/app/push': typeof AppPushRoute
   '/app/qr-codes': typeof AppQrCodesRoute
@@ -324,6 +331,7 @@ export interface FileRoutesByTo {
   '/app/instalar': typeof AppInstalarRoute
   '/app/login': typeof AppLoginRoute
   '/app/personalizar': typeof AppPersonalizarRoute
+  '/app/preferencias': typeof AppPreferenciasRoute
   '/app/premios': typeof AppPremiosRoute
   '/app/push': typeof AppPushRoute
   '/app/qr-codes': typeof AppQrCodesRoute
@@ -368,6 +376,7 @@ export interface FileRoutesById {
   '/app/instalar': typeof AppInstalarRoute
   '/app/login': typeof AppLoginRoute
   '/app/personalizar': typeof AppPersonalizarRoute
+  '/app/preferencias': typeof AppPreferenciasRoute
   '/app/premios': typeof AppPremiosRoute
   '/app/push': typeof AppPushRoute
   '/app/qr-codes': typeof AppQrCodesRoute
@@ -413,6 +422,7 @@ export interface FileRouteTypes {
     | '/app/instalar'
     | '/app/login'
     | '/app/personalizar'
+    | '/app/preferencias'
     | '/app/premios'
     | '/app/push'
     | '/app/qr-codes'
@@ -453,6 +463,7 @@ export interface FileRouteTypes {
     | '/app/instalar'
     | '/app/login'
     | '/app/personalizar'
+    | '/app/preferencias'
     | '/app/premios'
     | '/app/push'
     | '/app/qr-codes'
@@ -496,6 +507,7 @@ export interface FileRouteTypes {
     | '/app/instalar'
     | '/app/login'
     | '/app/personalizar'
+    | '/app/preferencias'
     | '/app/premios'
     | '/app/push'
     | '/app/qr-codes'
@@ -682,6 +694,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPremiosRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/preferencias': {
+      id: '/app/preferencias'
+      path: '/preferencias'
+      fullPath: '/app/preferencias'
+      preLoaderRoute: typeof AppPreferenciasRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/personalizar': {
       id: '/app/personalizar'
       path: '/personalizar'
@@ -854,6 +873,7 @@ interface AppRouteChildren {
   AppInstalarRoute: typeof AppInstalarRoute
   AppLoginRoute: typeof AppLoginRoute
   AppPersonalizarRoute: typeof AppPersonalizarRoute
+  AppPreferenciasRoute: typeof AppPreferenciasRoute
   AppPremiosRoute: typeof AppPremiosRoute
   AppPushRoute: typeof AppPushRoute
   AppQrCodesRoute: typeof AppQrCodesRoute
@@ -877,6 +897,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppInstalarRoute: AppInstalarRoute,
   AppLoginRoute: AppLoginRoute,
   AppPersonalizarRoute: AppPersonalizarRoute,
+  AppPreferenciasRoute: AppPreferenciasRoute,
   AppPremiosRoute: AppPremiosRoute,
   AppPushRoute: AppPushRoute,
   AppQrCodesRoute: AppQrCodesRoute,

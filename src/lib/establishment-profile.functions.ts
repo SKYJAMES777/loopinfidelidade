@@ -19,6 +19,41 @@ export type EstablishmentPreferences = {
   theme: string;
 };
 
+export type SystemNotifications = {
+  platform: boolean;
+  updates: boolean;
+  admin_alerts: boolean;
+};
+
+export type SystemPreferences = {
+  timezone: string;
+  date_format: string;
+  time_format: string;
+  notifications: SystemNotifications;
+};
+
+export const DEFAULT_SYSTEM_PREFERENCES: SystemPreferences = {
+  timezone: "America/Sao_Paulo",
+  date_format: "DD/MM/YYYY",
+  time_format: "24h",
+  notifications: { platform: true, updates: true, admin_alerts: true },
+};
+
+function normalizeSystemPreferences(raw: unknown): SystemPreferences {
+  const p = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const n = (p.notifications && typeof p.notifications === "object" ? p.notifications : {}) as Record<string, unknown>;
+  return {
+    timezone: typeof p.timezone === "string" ? p.timezone : DEFAULT_SYSTEM_PREFERENCES.timezone,
+    date_format: typeof p.date_format === "string" ? p.date_format : DEFAULT_SYSTEM_PREFERENCES.date_format,
+    time_format: typeof p.time_format === "string" ? p.time_format : DEFAULT_SYSTEM_PREFERENCES.time_format,
+    notifications: {
+      platform: n.platform !== false,
+      updates: n.updates !== false,
+      admin_alerts: n.admin_alerts !== false,
+    },
+  };
+}
+
 export const DEFAULT_PREFERENCES: EstablishmentPreferences = {
   program_name: "Programa Fidelidade",
   currency_name: "Pontos",
@@ -238,6 +273,54 @@ export const updateMyPreferences = createServerFn({ method: "POST" })
     const { error } = await supabase
       .from("establishments")
       .update({ preferences: data })
+      .eq("id", existing.id);
+    if (error) { console.error("server-fn error", error); throw new Error("Operação falhou. Tente novamente."); }
+    return data;
+  });
+
+export const getMySystemPreferences = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<SystemPreferences> => {
+    const { supabase, userId } = context;
+    const { data, error } = await supabase
+      .from("establishments")
+      .select("system_preferences")
+      .eq("owner_id", userId)
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (error) { console.error("server-fn error", error); throw new Error("Operação falhou. Tente novamente."); }
+    return normalizeSystemPreferences((data as { system_preferences?: unknown } | null)?.system_preferences);
+  });
+
+export const updateMySystemPreferences = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z
+      .object({
+        timezone: z.string().min(1).max(80),
+        date_format: z.enum(["DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD"]),
+        time_format: z.enum(["24h", "12h"]),
+        notifications: z.object({
+          platform: z.boolean(),
+          updates: z.boolean(),
+          admin_alerts: z.boolean(),
+        }),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }): Promise<SystemPreferences> => {
+    const { supabase, userId } = context;
+    const { data: existing } = await supabase
+      .from("establishments")
+      .select("id")
+      .eq("owner_id", userId)
+      .limit(1)
+      .maybeSingle();
+    if (!existing) throw new Error("Cadastre seu estabelecimento antes de salvar preferências.");
+    const { error } = await supabase
+      .from("establishments")
+      .update({ system_preferences: data })
       .eq("id", existing.id);
     if (error) { console.error("server-fn error", error); throw new Error("Operação falhou. Tente novamente."); }
     return data;

@@ -40,6 +40,7 @@ export type Database = {
           preferences: Json
           slug: string | null
           state: string | null
+          system_preferences: Json
           updated_at: string
           whatsapp: string | null
         }
@@ -68,6 +69,7 @@ export type Database = {
           preferences?: Json
           slug?: string | null
           state?: string | null
+          system_preferences?: Json
           updated_at?: string
           whatsapp?: string | null
         }
@@ -96,6 +98,7 @@ export type Database = {
           preferences?: Json
           slug?: string | null
           state?: string | null
+          system_preferences?: Json
           updated_at?: string
           whatsapp?: string | null
         }
