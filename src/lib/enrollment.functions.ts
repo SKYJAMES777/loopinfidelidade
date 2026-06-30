@@ -20,6 +20,21 @@ export type CardSnapshot = {
   customerCode: string;
   tier: "Bronze" | "Prata" | "Ouro" | "Diamante";
   design: WalletDesign;
+  establishment: {
+    description: string | null;
+    phone: string | null;
+    whatsapp: string | null;
+    address: string | null;
+    formattedAddress: string | null;
+    businessHours: string | null;
+  };
+  programRules: {
+    programName: string;
+    currencyName: string;
+    pointsPerVisit: number;
+    pointsPerPurchase: number;
+    tiers: { bronze: number; silver: number; gold: number; diamond: number };
+  };
 };
 
 export type CardHistoryRow = {
@@ -38,6 +53,9 @@ export type CardRewardRow = {
   costPoints: number;
   validityDays: number;
 };
+
+export type CardVisitRow = { id: string; createdAt: string; note: string | null };
+export type CardCampaignRow = { id: string; title: string; body: string; url: string | null };
 
 // --- Validações de CPF / e-mail ---------------------------------------------
 function onlyDigits(v: string) { return (v || "").replace(/\D/g, ""); }
