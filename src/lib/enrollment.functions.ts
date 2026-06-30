@@ -136,7 +136,7 @@ export const getCardSnapshot = createServerFn({ method: "GET" })
 
     const { data: card, error } = await supabaseAdmin
       .from("wallet_cards")
-      .select("id, customer_name, points, establishment_id, establishments(name, wallet_design, logo_url, preferences)")
+      .select("id, public_token, customer_name, points, establishment_id, establishments(name, wallet_design, logo_url, preferences)")
       .eq("id", data.id)
       .maybeSingle();
     if (error) { console.error("[snap] err", error); throw new Error("Falha ao carregar o cartão."); }
@@ -188,6 +188,7 @@ export const getCardSnapshot = createServerFn({ method: "GET" })
 
     return {
       cardId: card.id,
+      publicToken: card.public_token,
       customerName: card.customer_name,
       establishmentName: estName,
       points: card.points ?? 0,
