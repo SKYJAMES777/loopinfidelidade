@@ -25,6 +25,7 @@ function EnrollPage() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
+  const [duplicate, setDuplicate] = useState<{ token: string; sameDevice: boolean } | null>(null);
 
   useEffect(() => {
     const saved = localStorage.getItem(`loopin:token:${code}`);
@@ -44,7 +45,7 @@ function EnrollPage() {
     if (loading) return;
     setLoading(true);
     try {
-      const { cardId, publicToken } = await enroll({
+      const { cardId, publicToken, duplicate: isDup } = await enroll({
         data: {
           code,
           name: name.trim(),
@@ -53,6 +54,11 @@ function EnrollPage() {
           email: email.trim() ? email.trim() : null,
         },
       });
+      if (isDup) {
+        const savedToken = localStorage.getItem(`loopin:token:${code}`);
+        setDuplicate({ token: publicToken, sameDevice: savedToken === publicToken });
+        return;
+      }
       localStorage.setItem(`loopin:token:${code}`, publicToken);
       localStorage.setItem(`loopin:card:${code}`, cardId);
       // Pede permissões opcionais antes de redirecionar.
@@ -81,6 +87,49 @@ function EnrollPage() {
           <Logo />
           <h1 className="text-xl font-bold text-white">QR Code inválido</h1>
           <p className="text-sm text-slate-400">{storeErr}</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (duplicate) {
+    return (
+      <div className="min-h-screen relative bg-space-950">
+        <AmbientGlows />
+        <div className="relative max-w-md mx-auto px-5 pt-10 pb-16 space-y-6">
+          <header className="flex justify-center"><Logo /></header>
+          <div className="rounded-3xl bg-white/[0.04] border border-white/10 p-6 text-center space-y-4">
+            <div className="size-14 mx-auto rounded-full grid place-items-center bg-amber-500/15 text-amber-300">
+              <Sparkles className="size-6" />
+            </div>
+            <h2 className="text-xl font-bold text-white">CPF já cadastrado</h2>
+            <p className="text-sm text-slate-300 leading-relaxed">
+              Este CPF já está cadastrado neste programa de fidelidade.
+            </p>
+            <div className="space-y-2 pt-2">
+              {duplicate.sameDevice && (
+                <button
+                  type="button"
+                  onClick={() => navigate({ to: "/w/$token", params: { token: duplicate.token }, replace: true })}
+                  className="w-full py-3 rounded-full bg-white text-space-950 font-semibold hover:bg-slate-200 transition"
+                >
+                  Abrir meu Mini App
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => { setDuplicate(null); setCpf(""); }}
+                className="w-full py-3 rounded-full bg-white/10 text-white font-medium hover:bg-white/15 transition"
+              >
+                Voltar ao formulário
+              </button>
+            </div>
+            {!duplicate.sameDevice && (
+              <p className="text-xs text-slate-500 pt-1">
+                Se você já se cadastrou em outro dispositivo, entre em contato com o estabelecimento para recuperar o acesso ao seu cartão.
+              </p>
+            )}
+          </div>
         </div>
       </div>
     );

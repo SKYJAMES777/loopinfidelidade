@@ -7,7 +7,7 @@ import {
   type WalletTemplate,
 } from "@/lib/establishment-profile.functions";
 
-export type EnrollResult = { cardId: string; publicToken: string };
+export type EnrollResult = { cardId: string; publicToken: string; duplicate?: boolean };
 
 export type StorePublicInfo = {
   establishmentId: string;
@@ -155,7 +155,9 @@ export const enrollByStoreCode = createServerFn({ method: "POST" })
       .eq("customer_cpf", data.cpf)
       .maybeSingle();
 
-    if (existing) return { cardId: existing.id, publicToken: existing.public_token };
+    if (existing) {
+      return { cardId: existing.id, publicToken: existing.public_token, duplicate: true };
+    }
 
     const { data: card, error: cardErr } = await supabaseAdmin
       .from("wallet_cards")
