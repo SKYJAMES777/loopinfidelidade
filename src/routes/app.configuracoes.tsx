@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Bell, MapPin, Send, Loader2, Building2, Sliders, ShieldCheck, Award } from "lucide-react";
+import { Bell, MapPin, Send, Loader2, Building2, Sliders, ShieldCheck, Award, Phone, Clock } from "lucide-react";
 import { TopBar } from "@/components/loopin/TopBar";
 import { PageHeader } from "@/components/loopin/PageHeader";
 import {
@@ -48,12 +48,25 @@ function ConfigPage() {
     email: "",
     logo_url: "",
     address: "",
+    address_number: "",
+    neighborhood: "",
     city: "",
     state: "",
     cep: "",
+    business_hours: "",
+    business_days: [] as string[],
   });
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setForm((f) => ({ ...f, [k]: e.target.value }));
+  const set =
+    (k: keyof typeof form) =>
+    (e: React.ChangeEvent<HTMLInputElement>) =>
+      setForm((f) => ({ ...f, [k]: e.target.value }));
+  const toggleDay = (day: string) =>
+    setForm((f) => ({
+      ...f,
+      business_days: f.business_days.includes(day)
+        ? f.business_days.filter((d) => d !== day)
+        : [...f.business_days, day],
+    }));
 
   const [prefs, setPrefs] = useState<EstablishmentPreferences>(DEFAULT_PREFERENCES);
 
@@ -69,9 +82,13 @@ function ConfigPage() {
         email: data.email ?? "",
         logo_url: data.logo_url ?? "",
         address: data.address ?? "",
+        address_number: data.address_number ?? "",
+        neighborhood: data.neighborhood ?? "",
         city: data.city ?? "",
         state: data.state ?? "",
         cep: data.cep ?? "",
+        business_hours: data.business_hours ?? "",
+        business_days: data.business_days ?? [],
       });
       setPrefs(data.preferences ?? DEFAULT_PREFERENCES);
     }
@@ -90,9 +107,13 @@ function ConfigPage() {
           email: form.email || null,
           logo_url: form.logo_url || null,
           address: form.address || null,
+          address_number: form.address_number || null,
+          neighborhood: form.neighborhood || null,
           city: form.city || null,
           state: form.state || null,
           cep: form.cep || null,
+          business_hours: form.business_hours || null,
+          business_days: form.business_days.length ? form.business_days : null,
         },
       }),
     onSuccess: () => {
@@ -145,9 +166,18 @@ function ConfigPage() {
 
           {/* ============ CADASTRO ============ */}
           <TabsContent value="cadastro" className="space-y-6 mt-6">
-            <PageHeader title="Cadastro do estabelecimento" description="Dados públicos e fiscais. O endereço é geocodificado pelo Google Maps." />
+            <PageHeader
+              title="Cadastro do estabelecimento"
+              description="Fonte única dos dados da empresa. Usados em Wallet, QR Code, Dashboard, Relatórios e página pública."
+            />
 
+            {/* Identificação */}
             <div className={cardCls}>
+              <div className="flex items-center gap-2">
+                <Building2 className="size-4 text-accent-blue" />
+                <h3 className="text-white font-semibold">Identificação</h3>
+              </div>
+
               <div className="space-y-2">
                 <label className={labelCls}>Logo (URL da imagem)</label>
                 <div className="flex items-center gap-4">
@@ -171,14 +201,20 @@ function ConfigPage() {
                   <label className={labelCls}>Razão Social</label>
                   <input value={form.legal_name} onChange={set("legal_name")} disabled={isLoading} className={inputCls} placeholder="Nome jurídico" />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-2 sm:col-span-2">
                   <label className={labelCls}>CNPJ</label>
                   <input value={form.cnpj} onChange={set("cnpj")} disabled={isLoading} className={inputCls} placeholder="00.000.000/0000-00" />
                 </div>
-                <div className="space-y-2">
-                  <label className={labelCls}>E-mail</label>
-                  <input type="email" value={form.email} onChange={set("email")} disabled={isLoading} className={inputCls} placeholder="contato@empresa.com" />
-                </div>
+              </div>
+            </div>
+
+            {/* Contato */}
+            <div className={cardCls}>
+              <div className="flex items-center gap-2">
+                <Phone className="size-4 text-accent-neon" />
+                <h3 className="text-white font-semibold">Contato</h3>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <label className={labelCls}>WhatsApp</label>
                   <input value={form.whatsapp} onChange={set("whatsapp")} disabled={isLoading} className={inputCls} placeholder="(11) 90000-0000" />
@@ -187,24 +223,43 @@ function ConfigPage() {
                   <label className={labelCls}>Telefone</label>
                   <input value={form.phone} onChange={set("phone")} disabled={isLoading} className={inputCls} placeholder="(11) 0000-0000" />
                 </div>
+                <div className="space-y-2 sm:col-span-2">
+                  <label className={labelCls}>E-mail</label>
+                  <input type="email" value={form.email} onChange={set("email")} disabled={isLoading} className={inputCls} placeholder="contato@empresa.com" />
+                </div>
               </div>
+            </div>
 
-              <div className="space-y-2">
-                <label className={labelCls}>Endereço</label>
-                <input value={form.address} onChange={set("address")} disabled={isLoading} className={inputCls} placeholder="Rua, número, bairro" />
+            {/* Endereço */}
+            <div className={cardCls}>
+              <div className="flex items-center gap-2">
+                <MapPin className="size-4 text-accent-orange" />
+                <h3 className="text-white font-semibold">Endereço</h3>
               </div>
-              <div className="grid sm:grid-cols-3 gap-4">
-                <div className="space-y-2">
+              <div className="grid sm:grid-cols-6 gap-4">
+                <div className="space-y-2 sm:col-span-2">
+                  <label className={labelCls}>CEP</label>
+                  <input value={form.cep} onChange={set("cep")} disabled={isLoading} className={inputCls} placeholder="00000-000" />
+                </div>
+                <div className="space-y-2 sm:col-span-4">
+                  <label className={labelCls}>Endereço (rua / avenida)</label>
+                  <input value={form.address} onChange={set("address")} disabled={isLoading} className={inputCls} placeholder="Av. Paulista" />
+                </div>
+                <div className="space-y-2 sm:col-span-2">
+                  <label className={labelCls}>Número</label>
+                  <input value={form.address_number} onChange={set("address_number")} disabled={isLoading} className={inputCls} placeholder="123" />
+                </div>
+                <div className="space-y-2 sm:col-span-4">
+                  <label className={labelCls}>Bairro</label>
+                  <input value={form.neighborhood} onChange={set("neighborhood")} disabled={isLoading} className={inputCls} placeholder="Centro" />
+                </div>
+                <div className="space-y-2 sm:col-span-4">
                   <label className={labelCls}>Cidade</label>
                   <input value={form.city} onChange={set("city")} disabled={isLoading} className={inputCls} />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-2 sm:col-span-2">
                   <label className={labelCls}>Estado</label>
                   <input value={form.state} onChange={set("state")} disabled={isLoading} className={inputCls} placeholder="UF" />
-                </div>
-                <div className="space-y-2">
-                  <label className={labelCls}>CEP</label>
-                  <input value={form.cep} onChange={set("cep")} disabled={isLoading} className={inputCls} placeholder="00000-000" />
                 </div>
               </div>
 
@@ -219,7 +274,58 @@ function ConfigPage() {
                   </div>
                 </div>
               ) : null}
+            </div>
 
+            {/* Funcionamento */}
+            <div className={cardCls}>
+              <div className="flex items-center gap-2">
+                <Clock className="size-4 text-accent-blue" />
+                <h3 className="text-white font-semibold">Funcionamento</h3>
+              </div>
+              <div className="space-y-2">
+                <label className={labelCls}>Horário de funcionamento</label>
+                <input
+                  value={form.business_hours}
+                  onChange={set("business_hours")}
+                  disabled={isLoading}
+                  className={inputCls}
+                  placeholder="Ex.: 09h às 18h"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className={labelCls}>Dias da semana</label>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { k: "seg", l: "Seg" },
+                    { k: "ter", l: "Ter" },
+                    { k: "qua", l: "Qua" },
+                    { k: "qui", l: "Qui" },
+                    { k: "sex", l: "Sex" },
+                    { k: "sab", l: "Sáb" },
+                    { k: "dom", l: "Dom" },
+                  ].map((d) => {
+                    const active = form.business_days.includes(d.k);
+                    return (
+                      <button
+                        key={d.k}
+                        type="button"
+                        onClick={() => toggleDay(d.k)}
+                        className={
+                          "px-4 py-2 rounded-xl border text-sm transition " +
+                          (active
+                            ? "bg-accent-blue/20 border-accent-blue/40 text-accent-blue"
+                            : "bg-white/[0.03] border-white/5 text-slate-400 hover:text-white")
+                        }
+                      >
+                        {d.l}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div>
               <button
                 onClick={() => save.mutate()}
                 disabled={save.isPending || !(form.fantasy_name.trim() || form.name.trim())}
