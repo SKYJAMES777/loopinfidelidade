@@ -276,20 +276,17 @@ function ClientesPage() {
 
 // ===================== Ações rápidas inline =================================
 
-function QuickActions({ row, onView, onEdit, onAddPoints, onQr }: {
+function QuickActions({ row, onView, onEdit, onAddPoints }: {
   row: CustomerRow;
   onView: () => void;
   onEdit: () => void;
   onAddPoints: () => void;
-  onQr: () => void;
 }) {
   const toggleFn = useServerFn(setCustomerEnabled);
   const removeFn = useServerFn(deleteCustomer);
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState(false);
-  const walletUrl = typeof window !== "undefined" ? `${window.location.origin}/card/${row.id}` : `/card/${row.id}`;
-  const payload = row.customerCode ?? `LOOPIN:C:${row.id}`;
 
   useEffect(() => {
     if (!menu) return;
@@ -297,42 +294,6 @@ function QuickActions({ row, onView, onEdit, onAddPoints, onQr }: {
     window.addEventListener("click", close);
     return () => window.removeEventListener("click", close);
   }, [menu]);
-
-  const shareQr = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    try {
-      const dataUrl = await QRCode.toDataURL(payload, { width: 600, margin: 1 });
-      const blob = await (await fetch(dataUrl)).blob();
-      const file = new File([blob], `qr-${row.name}.png`, { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: `QR de ${row.name}` });
-      } else {
-        const a = document.createElement("a"); a.href = dataUrl; a.download = file.name; a.click();
-        toast.success("QR Code baixado.");
-      }
-    } catch (err) { console.error(err); toast.error("Falha ao compartilhar."); }
-  };
-
-  const printQr = async () => {
-    try {
-      const dataUrl = await QRCode.toDataURL(payload, { width: 600, margin: 2 });
-      const w = window.open("", "_blank");
-      if (!w) return;
-      w.document.write(`<html><head><title>QR ${row.name}</title></head><body style="display:grid;place-items:center;font-family:sans-serif;padding:24px"><h3>${row.name}</h3><img src="${dataUrl}" /><p>${payload}</p><script>window.onload=()=>window.print()</script></body></html>`);
-      w.document.close();
-    } catch (e) { console.error(e); toast.error("Falha ao imprimir."); }
-  };
-
-  const shareWallet = async () => {
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: `Wallet de ${row.name}`, url: walletUrl });
-      } else {
-        await navigator.clipboard.writeText(walletUrl);
-        toast.success("Link da wallet copiado.");
-      }
-    } catch (e) { console.error(e); }
-  };
 
   const doToggle = async () => {
     if (busy) return;
@@ -364,13 +325,8 @@ function QuickActions({ row, onView, onEdit, onAddPoints, onQr }: {
   return (
     <div className="inline-flex items-center gap-1 relative" onClick={(e) => e.stopPropagation()}>
       <IconBtn label="Adicionar pontos" onClick={stop(onAddPoints)}><Plus className="size-3.5" /></IconBtn>
-      <IconBtn label="Visualizar QR Code" onClick={stop(onQr)}><QrIcon className="size-3.5" /></IconBtn>
-      <IconBtn label="Compartilhar QR" onClick={shareQr}><Share2 className="size-3.5" /></IconBtn>
-      <a href={walletUrl} target="_blank" rel="noreferrer" title="Abrir Wallet Digital"
-        onClick={(e) => e.stopPropagation()}
-        className="size-8 grid place-items-center rounded-full border border-white/10 text-slate-300 hover:bg-white/5">
-        <CreditCard className="size-3.5" />
-      </a>
+      <IconBtn label="Visualizar" onClick={stop(onView)}><Eye className="size-3.5" /></IconBtn>
+      <IconBtn label="Editar" onClick={stop(onEdit)}><Pencil className="size-3.5" /></IconBtn>
       <button onClick={(e) => { e.stopPropagation(); setMenu((m) => !m); }} title="Mais"
         className="size-8 grid place-items-center rounded-full border border-white/10 text-slate-300 hover:bg-white/5">
         <MoreVertical className="size-3.5" />
@@ -379,8 +335,6 @@ function QuickActions({ row, onView, onEdit, onAddPoints, onQr }: {
         <div className="absolute right-0 top-full mt-1 z-20 bg-space-900 border border-white/10 rounded-2xl py-1 min-w-[210px] shadow-2xl">
           <button onClick={stop(onView)} className="w-full text-left px-4 py-2 text-xs text-slate-200 hover:bg-white/5 flex items-center gap-2"><Eye className="size-3.5" /> Visualizar</button>
           <button onClick={stop(onEdit)} className="w-full text-left px-4 py-2 text-xs text-slate-200 hover:bg-white/5 flex items-center gap-2"><Pencil className="size-3.5" /> Editar</button>
-          <button onClick={stop(printQr)} className="w-full text-left px-4 py-2 text-xs text-slate-200 hover:bg-white/5 flex items-center gap-2"><Printer className="size-3.5" /> Imprimir QR</button>
-          <button onClick={stop(shareWallet)} className="w-full text-left px-4 py-2 text-xs text-slate-200 hover:bg-white/5 flex items-center gap-2"><Link2 className="size-3.5" /> Compartilhar Wallet</button>
           <div className="my-1 h-px bg-white/5" />
           <button onClick={stop(doToggle)} disabled={busy} className="w-full text-left px-4 py-2 text-xs text-amber-300 hover:bg-white/5 flex items-center gap-2 disabled:opacity-50"><Power className="size-3.5" /> {row.enabled ? "Desativar" : "Reativar"}</button>
           <button onClick={stop(doDelete)} disabled={busy} className="w-full text-left px-4 py-2 text-xs text-rose-300 hover:bg-white/5 flex items-center gap-2 disabled:opacity-50"><Trash2 className="size-3.5" /> Excluir</button>
