@@ -17,6 +17,9 @@ export type Database = {
       establishments: {
         Row: {
           address: string | null
+          address_number: string | null
+          business_days: string[] | null
+          business_hours: string | null
           cep: string | null
           city: string | null
           cnpj: string | null
@@ -30,6 +33,7 @@ export type Database = {
           logo_url: string | null
           longitude: number | null
           name: string
+          neighborhood: string | null
           owner_id: string
           phone: string | null
           place_id: string | null
@@ -41,6 +45,9 @@ export type Database = {
         }
         Insert: {
           address?: string | null
+          address_number?: string | null
+          business_days?: string[] | null
+          business_hours?: string | null
           cep?: string | null
           city?: string | null
           cnpj?: string | null
@@ -54,6 +61,7 @@ export type Database = {
           logo_url?: string | null
           longitude?: number | null
           name: string
+          neighborhood?: string | null
           owner_id: string
           phone?: string | null
           place_id?: string | null
@@ -65,6 +73,9 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          address_number?: string | null
+          business_days?: string[] | null
+          business_hours?: string | null
           cep?: string | null
           city?: string | null
           cnpj?: string | null
@@ -78,6 +89,7 @@ export type Database = {
           logo_url?: string | null
           longitude?: number | null
           name?: string
+          neighborhood?: string | null
           owner_id?: string
           phone?: string | null
           place_id?: string | null
