@@ -31,7 +31,7 @@ function LoginChooser() {
             </div>
             <div className="flex-1">
               <div className="text-white font-semibold">Sou Estabelecimento</div>
-              <div className="text-xs text-slate-400 mt-0.5">CRM, campanhas, Wallet, QR Codes, cashback</div>
+              <div className="text-xs text-slate-400 mt-0.5">CRM, campanhas, Wallet, QR Codes, pontos</div>
             </div>
             <ArrowRight className="size-4 text-slate-500 group-hover:text-white transition" />
           </Link>

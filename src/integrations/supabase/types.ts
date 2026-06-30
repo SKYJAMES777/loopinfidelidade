@@ -17,42 +17,75 @@ export type Database = {
       establishments: {
         Row: {
           address: string | null
+          cep: string | null
+          city: string | null
+          cnpj: string | null
           created_at: string
+          email: string | null
+          fantasy_name: string | null
           formatted_address: string | null
           id: string
           latitude: number | null
+          legal_name: string | null
+          logo_url: string | null
           longitude: number | null
           name: string
           owner_id: string
+          phone: string | null
           place_id: string | null
+          preferences: Json
           slug: string | null
+          state: string | null
           updated_at: string
+          whatsapp: string | null
         }
         Insert: {
           address?: string | null
+          cep?: string | null
+          city?: string | null
+          cnpj?: string | null
           created_at?: string
+          email?: string | null
+          fantasy_name?: string | null
           formatted_address?: string | null
           id?: string
           latitude?: number | null
+          legal_name?: string | null
+          logo_url?: string | null
           longitude?: number | null
           name: string
           owner_id: string
+          phone?: string | null
           place_id?: string | null
+          preferences?: Json
           slug?: string | null
+          state?: string | null
           updated_at?: string
+          whatsapp?: string | null
         }
         Update: {
           address?: string | null
+          cep?: string | null
+          city?: string | null
+          cnpj?: string | null
           created_at?: string
+          email?: string | null
+          fantasy_name?: string | null
           formatted_address?: string | null
           id?: string
           latitude?: number | null
+          legal_name?: string | null
+          logo_url?: string | null
           longitude?: number | null
           name?: string
           owner_id?: string
+          phone?: string | null
           place_id?: string | null
+          preferences?: Json
           slug?: string | null
+          state?: string | null
           updated_at?: string
+          whatsapp?: string | null
         }
         Relationships: []
       }

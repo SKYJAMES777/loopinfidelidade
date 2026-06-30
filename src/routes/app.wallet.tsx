@@ -21,7 +21,6 @@ function WalletPage() {
   const myCard = {
     name: `${tenantName} Card`,
     holder: "Modelo de cliente",
-    cashback: "R$ 0,00",
     points: "0 pts",
     tier: "Padrão",
     emoji: "🍕",
@@ -30,7 +29,7 @@ function WalletPage() {
 
   const stats = [
     { icon: Users, label: "Clientes ativos", value: "0" },
-    { icon: WalletIcon, label: "Cashback emitido", value: "R$ 0,00" },
+    { icon: WalletIcon, label: "Pontos emitidos", value: "0" },
     { icon: TrendingUp, label: "Pontos em circulação", value: "0" },
   ];
 
@@ -93,7 +92,7 @@ function WalletPage() {
               <h3 className="text-white font-semibold mb-4">Sincronização automática</h3>
               <ul className="space-y-3 text-sm">
                 {[
-                  { icon: Sparkles, t: "Saldo de pontos e cashback em tempo real" },
+                  { icon: Sparkles, t: "Saldo de pontos em tempo real" },
                   { icon: Bell, t: "Push notifications enviadas apenas para seus clientes" },
                   { icon: MapPin, t: "Geofencing exclusivo da sua marca" },
                 ].map((i) => {

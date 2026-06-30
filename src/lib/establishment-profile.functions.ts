@@ -2,15 +2,80 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+export type LoyaltyTiers = {
+  bronze: number;
+  silver: number;
+  gold: number;
+  diamond: number;
+};
+
+export type EstablishmentPreferences = {
+  program_name: string;
+  currency_name: string;
+  points_per_visit: number;
+  points_per_purchase: number;
+  tiers: LoyaltyTiers;
+  language: string;
+  theme: string;
+};
+
+export const DEFAULT_PREFERENCES: EstablishmentPreferences = {
+  program_name: "Programa Fidelidade",
+  currency_name: "Pontos",
+  points_per_visit: 10,
+  points_per_purchase: 1,
+  tiers: { bronze: 1, silver: 5, gold: 10, diamond: 20 },
+  language: "pt-BR",
+  theme: "dark",
+};
+
 export type MyEstablishment = {
   id: string;
   name: string;
+  fantasy_name: string | null;
+  legal_name: string | null;
+  cnpj: string | null;
+  whatsapp: string | null;
+  phone: string | null;
+  email: string | null;
+  logo_url: string | null;
   address: string | null;
+  city: string | null;
+  state: string | null;
+  cep: string | null;
   formatted_address: string | null;
   latitude: number | null;
   longitude: number | null;
   place_id: string | null;
+  preferences: EstablishmentPreferences;
 };
+
+const SELECT_COLS =
+  "id, name, fantasy_name, legal_name, cnpj, whatsapp, phone, email, logo_url, address, city, state, cep, formatted_address, latitude, longitude, place_id, preferences";
+
+function normalizePreferences(raw: unknown): EstablishmentPreferences {
+  const p = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const t = (p.tiers && typeof p.tiers === "object" ? p.tiers : {}) as Record<string, unknown>;
+  return {
+    program_name: typeof p.program_name === "string" ? p.program_name : DEFAULT_PREFERENCES.program_name,
+    currency_name: typeof p.currency_name === "string" ? p.currency_name : DEFAULT_PREFERENCES.currency_name,
+    points_per_visit: Number(p.points_per_visit ?? DEFAULT_PREFERENCES.points_per_visit) || 0,
+    points_per_purchase: Number(p.points_per_purchase ?? DEFAULT_PREFERENCES.points_per_purchase) || 0,
+    tiers: {
+      bronze: Number(t.bronze ?? DEFAULT_PREFERENCES.tiers.bronze) || 0,
+      silver: Number(t.silver ?? DEFAULT_PREFERENCES.tiers.silver) || 0,
+      gold: Number(t.gold ?? DEFAULT_PREFERENCES.tiers.gold) || 0,
+      diamond: Number(t.diamond ?? DEFAULT_PREFERENCES.tiers.diamond) || 0,
+    },
+    language: typeof p.language === "string" ? p.language : DEFAULT_PREFERENCES.language,
+    theme: typeof p.theme === "string" ? p.theme : DEFAULT_PREFERENCES.theme,
+  };
+}
+
+function shape(row: Record<string, unknown> | null): MyEstablishment | null {
+  if (!row) return null;
+  return { ...(row as MyEstablishment), preferences: normalizePreferences(row.preferences) };
+}
 
 export const getMyEstablishment = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -18,13 +83,13 @@ export const getMyEstablishment = createServerFn({ method: "GET" })
     const { supabase, userId } = context;
     const { data, error } = await supabase
       .from("establishments")
-      .select("id, name, address, formatted_address, latitude, longitude, place_id")
+      .select(SELECT_COLS)
       .eq("owner_id", userId)
       .order("created_at", { ascending: true })
       .limit(1)
       .maybeSingle();
     if (error) { console.error("server-fn error", error); throw new Error("Operação falhou. Tente novamente."); }
-    return data;
+    return shape(data as Record<string, unknown> | null);
   });
 
 export const upsertMyEstablishment = createServerFn({ method: "POST" })
@@ -33,7 +98,17 @@ export const upsertMyEstablishment = createServerFn({ method: "POST" })
     z
       .object({
         name: z.string().min(1).max(200),
+        fantasy_name: z.string().max(200).optional().nullable(),
+        legal_name: z.string().max(200).optional().nullable(),
+        cnpj: z.string().max(32).optional().nullable(),
+        whatsapp: z.string().max(40).optional().nullable(),
+        phone: z.string().max(40).optional().nullable(),
+        email: z.string().email().max(200).optional().nullable().or(z.literal("")),
+        logo_url: z.string().max(1000).optional().nullable(),
         address: z.string().min(3).max(500).optional().nullable(),
+        city: z.string().max(120).optional().nullable(),
+        state: z.string().max(60).optional().nullable(),
+        cep: z.string().max(20).optional().nullable(),
       })
       .parse(input),
   )
@@ -59,7 +134,8 @@ export const upsertMyEstablishment = createServerFn({ method: "POST" })
         geo = g;
       } catch (e) {
         console.error("geocode failure", e);
-        throw new Error("Não foi possível localizar o endereço informado.");
+        // Geocoding failure shouldn't block saving the profile data
+        geo = { formatted_address: null, latitude: null, longitude: null, place_id: null };
       }
     }
 
@@ -73,7 +149,17 @@ export const upsertMyEstablishment = createServerFn({ method: "POST" })
     const payload = {
       owner_id: userId,
       name: data.name,
+      fantasy_name: data.fantasy_name ?? null,
+      legal_name: data.legal_name ?? null,
+      cnpj: data.cnpj ?? null,
+      whatsapp: data.whatsapp ?? null,
+      phone: data.phone ?? null,
+      email: data.email ? data.email : null,
+      logo_url: data.logo_url ?? null,
       address: data.address ?? null,
+      city: data.city ?? null,
+      state: data.state ?? null,
+      cep: data.cep ?? null,
       formatted_address: geo.formatted_address,
       latitude: geo.latitude,
       longitude: geo.longitude,
@@ -85,17 +171,54 @@ export const upsertMyEstablishment = createServerFn({ method: "POST" })
         .from("establishments")
         .update(payload)
         .eq("id", existing.id)
-        .select("id, name, address, formatted_address, latitude, longitude, place_id")
+        .select(SELECT_COLS)
         .single();
       if (error) { console.error("server-fn error", error); throw new Error("Operação falhou. Tente novamente."); }
-      return row;
+      return shape(row as Record<string, unknown>)!;
     }
 
     const { data: row, error } = await supabase
       .from("establishments")
       .insert(payload)
-      .select("id, name, address, formatted_address, latitude, longitude, place_id")
+      .select(SELECT_COLS)
       .single();
     if (error) { console.error("server-fn error", error); throw new Error("Operação falhou. Tente novamente."); }
-    return row;
+    return shape(row as Record<string, unknown>)!;
+  });
+
+export const updateMyPreferences = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z
+      .object({
+        program_name: z.string().min(1).max(120),
+        currency_name: z.string().min(1).max(60),
+        points_per_visit: z.number().int().min(0).max(100000),
+        points_per_purchase: z.number().min(0).max(100000),
+        tiers: z.object({
+          bronze: z.number().int().min(0).max(100000),
+          silver: z.number().int().min(0).max(100000),
+          gold: z.number().int().min(0).max(100000),
+          diamond: z.number().int().min(0).max(100000),
+        }),
+        language: z.string().min(2).max(10),
+        theme: z.string().min(2).max(20),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }): Promise<EstablishmentPreferences> => {
+    const { supabase, userId } = context;
+    const { data: existing } = await supabase
+      .from("establishments")
+      .select("id")
+      .eq("owner_id", userId)
+      .limit(1)
+      .maybeSingle();
+    if (!existing) throw new Error("Cadastre seu estabelecimento antes de salvar preferências.");
+    const { error } = await supabase
+      .from("establishments")
+      .update({ preferences: data })
+      .eq("id", existing.id);
+    if (error) { console.error("server-fn error", error); throw new Error("Operação falhou. Tente novamente."); }
+    return data;
   });

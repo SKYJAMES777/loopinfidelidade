@@ -23,7 +23,7 @@ const PERKS = [
   "CRM completo de clientes",
   "Cartão fidelidade no Wallet/PWA",
   "QR Code da loja + QR de cada cliente",
-  "Pontos e cashback configuráveis",
+  "Pontos e recompensas configuráveis",
   "Envio de WhatsApp",
   "Suporte por e-mail",
 ];
