@@ -7,10 +7,11 @@ import {
   type WalletTemplate,
 } from "@/lib/establishment-profile.functions";
 
-export type EnrollResult = { cardId: string };
+export type EnrollResult = { cardId: string; publicToken: string };
 
 export type CardSnapshot = {
   cardId: string;
+  publicToken: string;
   customerName: string;
   establishmentName: string;
   points: number;
@@ -83,12 +84,12 @@ export const enrollByStoreCode = createServerFn({ method: "POST" })
     // Card existente pelo CPF neste establishment?
     const { data: existing } = await supabaseAdmin
       .from("wallet_cards")
-      .select("id")
+      .select("id, public_token")
       .eq("establishment_id", storeQr.establishment_id)
       .eq("customer_cpf", data.cpf)
       .maybeSingle();
 
-    if (existing) return { cardId: existing.id };
+    if (existing) return { cardId: existing.id, publicToken: existing.public_token };
 
     const { data: card, error: cardErr } = await supabaseAdmin
       .from("wallet_cards")
@@ -100,7 +101,7 @@ export const enrollByStoreCode = createServerFn({ method: "POST" })
         points: 0,
         enabled: true,
       })
-      .select("id").single();
+      .select("id, public_token").single();
     if (cardErr) {
       console.error("[enroll] cardErr", cardErr);
       throw new Error("Não foi possível criar seu cartão: " + cardErr.message);
@@ -123,20 +124,18 @@ export const enrollByStoreCode = createServerFn({ method: "POST" })
       attempt += 1;
     }
 
-    return { cardId: card.id };
+    return { cardId: card.id, publicToken: card.public_token };
   });
 
 const snapSchema = z.object({ id: z.string().uuid() });
+const tokenSchema = z.object({ token: z.string().uuid() });
 
-export const getCardSnapshot = createServerFn({ method: "GET" })
-  .inputValidator((data: unknown) => snapSchema.parse(data))
-  .handler(async ({ data }): Promise<CardSnapshot> => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
-    const { data: card, error } = await supabaseAdmin
+async function loadSnapshotByCardId(id: string): Promise<CardSnapshot> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: card, error } = await supabaseAdmin
       .from("wallet_cards")
-      .select("id, customer_name, points, establishment_id, establishments(name, wallet_design, logo_url, preferences)")
-      .eq("id", data.id)
+      .select("id, public_token, customer_name, points, establishment_id, establishments(name, wallet_design, logo_url, preferences)")
+      .eq("id", id)
       .maybeSingle();
     if (error) { console.error("[snap] err", error); throw new Error("Falha ao carregar o cartão."); }
     if (!card) throw new Error("Cartão não encontrado.");
@@ -187,6 +186,7 @@ export const getCardSnapshot = createServerFn({ method: "GET" })
 
     return {
       cardId: card.id,
+      publicToken: card.public_token,
       customerName: card.customer_name,
       establishmentName: estName,
       points: card.points ?? 0,
@@ -196,6 +196,23 @@ export const getCardSnapshot = createServerFn({ method: "GET" })
       tier,
       design,
     };
+}
+
+export const getCardSnapshot = createServerFn({ method: "GET" })
+  .inputValidator((data: unknown) => snapSchema.parse(data))
+  .handler(async ({ data }): Promise<CardSnapshot> => loadSnapshotByCardId(data.id));
+
+export const getCardSnapshotByToken = createServerFn({ method: "GET" })
+  .inputValidator((data: unknown) => tokenSchema.parse(data))
+  .handler(async ({ data }): Promise<CardSnapshot> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row, error } = await supabaseAdmin
+      .from("wallet_cards")
+      .select("id")
+      .eq("public_token", data.token)
+      .maybeSingle();
+    if (error || !row) throw new Error("Cartão não encontrado.");
+    return loadSnapshotByCardId(row.id);
   });
 
 const cardIdSchema = z.object({ cardId: z.string().uuid() });

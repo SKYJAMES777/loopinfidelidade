@@ -740,6 +740,7 @@ export type Database = {
           establishment_id: string
           id: string
           points: number
+          public_token: string
           tier: string | null
           updated_at: string
         }
@@ -755,6 +756,7 @@ export type Database = {
           establishment_id: string
           id?: string
           points?: number
+          public_token?: string
           tier?: string | null
           updated_at?: string
         }
@@ -770,6 +772,7 @@ export type Database = {
           establishment_id?: string
           id?: string
           points?: number
+          public_token?: string
           tier?: string | null
           updated_at?: string
         }
