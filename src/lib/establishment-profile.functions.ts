@@ -39,6 +39,39 @@ export const DEFAULT_SYSTEM_PREFERENCES: SystemPreferences = {
   notifications: { platform: true, updates: true, admin_alerts: true },
 };
 
+export type WalletTemplate = "modern" | "minimal" | "dark" | "light";
+
+export type WalletDesign = {
+  template: WalletTemplate;
+  primary: string;
+  secondary: string;
+  logo_url: string | null;
+};
+
+export const DEFAULT_WALLET_DESIGN: WalletDesign = {
+  template: "modern",
+  primary: "#6366f1",
+  secondary: "#ec4899",
+  logo_url: null,
+};
+
+function normalizeWalletDesign(raw: unknown): WalletDesign {
+  const p = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const tpl = p.template;
+  const template: WalletTemplate =
+    tpl === "minimal" || tpl === "dark" || tpl === "light" || tpl === "modern"
+      ? tpl
+      : DEFAULT_WALLET_DESIGN.template;
+  const hex = (v: unknown, fb: string) =>
+    typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : fb;
+  return {
+    template,
+    primary: hex(p.primary, DEFAULT_WALLET_DESIGN.primary),
+    secondary: hex(p.secondary, DEFAULT_WALLET_DESIGN.secondary),
+    logo_url: typeof p.logo_url === "string" && p.logo_url.length > 0 ? p.logo_url : null,
+  };
+}
+
 function normalizeSystemPreferences(raw: unknown): SystemPreferences {
   const p = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const n = (p.notifications && typeof p.notifications === "object" ? p.notifications : {}) as Record<string, unknown>;
@@ -324,4 +357,57 @@ export const updateMySystemPreferences = createServerFn({ method: "POST" })
       .eq("id", existing.id);
     if (error) { console.error("server-fn error", error); throw new Error("Operação falhou. Tente novamente."); }
     return data;
+  });
+
+export const getMyWalletDesign = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<WalletDesign> => {
+    const { supabase, userId } = context;
+    const { data, error } = await supabase
+      .from("establishments")
+      .select("wallet_design, logo_url")
+      .eq("owner_id", userId)
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (error) { console.error("server-fn error", error); throw new Error("Operação falhou. Tente novamente."); }
+    const row = (data ?? {}) as { wallet_design?: unknown; logo_url?: string | null };
+    const design = normalizeWalletDesign(row.wallet_design);
+    if (!design.logo_url && row.logo_url) design.logo_url = row.logo_url;
+    return design;
+  });
+
+export const updateMyWalletDesign = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z
+      .object({
+        template: z.enum(["modern", "minimal", "dark", "light"]),
+        primary: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+        secondary: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+        logo_url: z.string().max(2000).nullable().optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }): Promise<WalletDesign> => {
+    const { supabase, userId } = context;
+    const { data: existing } = await supabase
+      .from("establishments")
+      .select("id")
+      .eq("owner_id", userId)
+      .limit(1)
+      .maybeSingle();
+    if (!existing) throw new Error("Cadastre seu estabelecimento antes de personalizar o cartão.");
+    const payload: WalletDesign = {
+      template: data.template,
+      primary: data.primary,
+      secondary: data.secondary,
+      logo_url: data.logo_url ?? null,
+    };
+    const { error } = await supabase
+      .from("establishments")
+      .update({ wallet_design: payload })
+      .eq("id", existing.id);
+    if (error) { console.error("server-fn error", error); throw new Error("Operação falhou. Tente novamente."); }
+    return payload;
   });

@@ -1,0 +1,1 @@
+ALTER TABLE public.establishments ADD COLUMN IF NOT EXISTS wallet_design jsonb NOT NULL DEFAULT '{"template":"modern","primary":"#6366f1","secondary":"#ec4899","logo_url":null}'::jsonb;
