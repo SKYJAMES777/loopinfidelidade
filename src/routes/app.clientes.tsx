@@ -207,7 +207,6 @@ function ClientesPage() {
                         onView={() => setSelectedId(c.id)}
                         onEdit={() => setSelectedId(c.id)}
                         onAddPoints={() => setPointsFor(c)}
-                        onVisit={refresh}
                         onQr={() => setQrFor(c)}
                       />
                     </td>
@@ -242,7 +241,6 @@ function ClientesPage() {
                   onView={() => setSelectedId(c.id)}
                   onEdit={() => setSelectedId(c.id)}
                   onAddPoints={() => setPointsFor(c)}
-                  onVisit={refresh}
                   onQr={() => setQrFor(c)}
                 />
               </div>
