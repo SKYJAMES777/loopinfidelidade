@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import { Search, Filter, UserPlus, X, Pencil, Trash2, Power, QrCode as QrIcon, Share2, Printer, CreditCard } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Search, UserPlus, X, Pencil, Trash2, Power, QrCode as QrIcon, Share2, Printer, CreditCard, Plus, MapPin, Eye, MoreVertical } from "lucide-react";
 import { TopBar } from "@/components/loopin/TopBar";
 import { PageHeader } from "@/components/loopin/PageHeader";
 import { EmptyState } from "@/components/loopin/EmptyState";
@@ -14,7 +14,10 @@ import {
   updateCustomer,
   setCustomerEnabled,
   deleteCustomer,
+  addPointsToCard,
+  registerVisit,
   type CustomerDetails,
+  type CustomerRow,
 } from "@/lib/enrollment.functions";
 import QRCode from "qrcode";
 import { WalletCard } from "@/components/loopin/WalletCard";
@@ -25,21 +28,66 @@ export const Route = createFileRoute("/app/clientes")({
   component: ClientesPage,
 });
 
+type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE" | "BLOCKED";
+type SortKey = "name" | "createdAt" | "points" | "visits" | "tier";
+const TIER_ORDER: Record<CustomerRow["tier"], number> = { Bronze: 0, Prata: 1, Ouro: 2, Diamante: 3 };
+const PAGE_SIZE = 20;
+
 function ClientesPage() {
   const [q, setQ] = useState("");
+  const [status, setStatus] = useState<StatusFilter>("ALL");
+  const [sortKey, setSortKey] = useState<SortKey>("createdAt");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [page, setPage] = useState(1);
   const [open, setOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [pointsFor, setPointsFor] = useState<CustomerRow | null>(null);
+  const [qrFor, setQrFor] = useState<CustomerRow | null>(null);
   const list = useServerFn(listMyCustomers);
   const qc = useQueryClient();
   const { data: rows = [], isLoading } = useQuery({
     queryKey: ["my-customers"],
     queryFn: () => list(),
   });
-  const filtered = rows.filter((c) =>
-    c.name.toLowerCase().includes(q.toLowerCase()) ||
-    (c.cpf ?? "").includes(q.replace(/\D/g, "")) ||
-    (c.email ?? "").toLowerCase().includes(q.toLowerCase()),
-  );
+
+  const filtered = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    const digits = q.replace(/\D/g, "");
+    return rows.filter((c) => {
+      if (status === "ACTIVE" && !c.enabled) return false;
+      if (status === "INACTIVE" && c.enabled) return false;
+      if (status === "BLOCKED") return false; // reservado p/ futura flag de bloqueio
+      if (!term) return true;
+      const inName = c.name.toLowerCase().includes(term);
+      const inCpf = digits.length > 0 && (c.cpf ?? "").includes(digits);
+      const inPhone = digits.length > 0 && (c.phone ?? "").replace(/\D/g, "").includes(digits);
+      return inName || inCpf || inPhone;
+    });
+  }, [rows, q, status]);
+
+  const sorted = useMemo(() => {
+    const arr = [...filtered];
+    const dir = sortDir === "asc" ? 1 : -1;
+    arr.sort((a, b) => {
+      let cmp = 0;
+      switch (sortKey) {
+        case "name": cmp = a.name.localeCompare(b.name, "pt-BR"); break;
+        case "createdAt": cmp = a.createdAt.localeCompare(b.createdAt); break;
+        case "points": cmp = a.points - b.points; break;
+        case "visits": cmp = a.visits - b.visits; break;
+        case "tier": cmp = TIER_ORDER[a.tier] - TIER_ORDER[b.tier]; break;
+      }
+      return cmp * dir;
+    });
+    return arr;
+  }, [filtered, sortKey, sortDir]);
+
+  useEffect(() => { setPage(1); }, [q, status, sortKey, sortDir]);
+  const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageRows = sorted.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  const refresh = () => qc.invalidateQueries({ queryKey: ["my-customers"] });
 
   return (
     <>
@@ -65,67 +113,150 @@ function ClientesPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 px-3.5 py-2.5 bg-white/[0.04] border border-white/10 rounded-full flex-1 max-w-md">
-            <Search className="size-4 text-slate-500" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nome, CPF ou e-mail" className="bg-transparent outline-none flex-1 text-sm text-white placeholder:text-slate-500" />
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2 px-3.5 py-2.5 bg-white/[0.04] border border-white/10 rounded-full flex-1 min-w-[240px] max-w-md">
+              <Search className="size-4 text-slate-500" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nome, CPF ou telefone" className="bg-transparent outline-none flex-1 text-sm text-white placeholder:text-slate-500" />
+              {q && (
+                <button onClick={() => setQ("")} className="text-slate-500 hover:text-white"><X className="size-4" /></button>
+              )}
+            </div>
+            <div className="flex items-center gap-2 text-xs">
+              <span className="text-slate-500">Ordenar:</span>
+              <select value={sortKey} onChange={(e) => setSortKey(e.target.value as SortKey)}
+                className="bg-white/[0.04] border border-white/10 rounded-full px-3 py-2 text-slate-200 outline-none">
+                <option value="createdAt">Data de cadastro</option>
+                <option value="name">Nome</option>
+                <option value="points">Pontuação</option>
+                <option value="visits">Visitas</option>
+                <option value="tier">Categoria</option>
+              </select>
+              <button onClick={() => setSortDir((d) => d === "asc" ? "desc" : "asc")}
+                className="px-3 py-2 rounded-full border border-white/10 text-slate-200 hover:bg-white/5">
+                {sortDir === "asc" ? "↑" : "↓"}
+              </button>
+            </div>
           </div>
-          <button className="inline-flex items-center gap-2 px-4 py-2.5 border border-white/10 rounded-full text-sm text-slate-300 hover:bg-white/5 transition">
-            <Filter className="size-4" /> Filtros
-          </button>
+          <div className="flex flex-wrap gap-2">
+            {([
+              ["ALL", "Todos", rows.length],
+              ["ACTIVE", "Ativos", rows.filter((r) => r.enabled).length],
+              ["INACTIVE", "Inativos", rows.filter((r) => !r.enabled).length],
+              ["BLOCKED", "Bloqueados", 0],
+            ] as const).map(([k, label, count]) => (
+              <button key={k} onClick={() => setStatus(k)}
+                className={`px-3 py-1.5 rounded-full text-xs border transition ${status === k ? "bg-white text-space-950 border-white font-semibold" : "border-white/10 text-slate-300 hover:bg-white/5"}`}>
+                {label} <span className="opacity-60">· {count}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
         {isLoading ? (
           <div className="text-sm text-slate-400">Carregando…</div>
-        ) : filtered.length === 0 ? (
+        ) : sorted.length === 0 ? (
           <EmptyState
             icon={UserPlus}
-            title="Nenhum cliente cadastrado"
-            description="Cadastre seu primeiro cliente para começar a emitir cartões e ativar campanhas."
+            title={q || status !== "ALL" ? "Nenhum cliente encontrado" : "Nenhum cliente cadastrado"}
+            description={q || status !== "ALL" ? "Ajuste a busca ou os filtros." : "Cadastre seu primeiro cliente para começar a emitir cartões e ativar campanhas."}
           />
         ) : (
+        <>
         <div className="rounded-[28px] bg-white/[0.03] border border-white/5 overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-white/5 text-left text-[10px] uppercase tracking-widest text-slate-500">
-                <th className="px-7 py-4 font-semibold">Cliente</th>
-                <th className="px-7 py-4 font-semibold text-right">Visitas</th>
-                <th className="px-7 py-4 font-semibold text-right">Pontos</th>
-                <th className="px-7 py-4 font-semibold text-right">Cadastro</th>
-                <th className="px-7 py-4 font-semibold text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5">
-              {filtered.map((c) => (
-                <tr key={c.id} className="hover:bg-white/[0.02] transition cursor-pointer"
-                  onClick={() => setSelectedId(c.id)}>
-                  <td className="px-7 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="size-9 rounded-full grid place-items-center font-bold text-xs bg-accent-blue/15 text-accent-blue">
-                        {c.name.slice(0, 2).toUpperCase()}
-                      </div>
-                      <div>
-                        <div className="font-medium text-white">{c.name}</div>
-                        <div className="text-xs text-slate-500">{c.email ?? c.cpf ?? "—"}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-7 py-4 text-right text-slate-300">{c.visits}</td>
-                  <td className="px-7 py-4 text-right text-white font-semibold">{c.points.toLocaleString("pt-BR")}</td>
-                  <td className="px-7 py-4 text-right text-slate-400 text-xs">
-                    {new Date(c.createdAt).toLocaleDateString("pt-BR")}
-                  </td>
-                  <td className="px-7 py-4 text-right">
-                    <button onClick={(e) => { e.stopPropagation(); setSelectedId(c.id); }}
-                      className="text-xs px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10">
-                      Ver detalhes
-                    </button>
-                  </td>
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-white/5 text-left text-[10px] uppercase tracking-widest text-slate-500">
+                  <th className="px-5 py-4 font-semibold">Cliente</th>
+                  <th className="px-3 py-4 font-semibold">Categoria</th>
+                  <th className="px-3 py-4 font-semibold">Status</th>
+                  <th className="px-3 py-4 font-semibold text-right">Visitas</th>
+                  <th className="px-3 py-4 font-semibold text-right">Pontos</th>
+                  <th className="px-3 py-4 font-semibold text-right">Cadastro</th>
+                  <th className="px-5 py-4 font-semibold text-right">Ações rápidas</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {pageRows.map((c) => (
+                  <tr key={c.id} className="hover:bg-white/[0.02] transition">
+                    <td className="px-5 py-3 cursor-pointer" onClick={() => setSelectedId(c.id)}>
+                      <div className="flex items-center gap-3">
+                        <div className="size-9 rounded-full grid place-items-center font-bold text-xs bg-accent-blue/15 text-accent-blue">
+                          {c.name.slice(0, 2).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-medium text-white truncate">{c.name}</div>
+                          <div className="text-xs text-slate-500 truncate">{c.phone ?? c.email ?? c.cpf ?? "—"}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-3 py-3"><TierBadge tier={c.tier} /></td>
+                    <td className="px-3 py-3"><StatusBadge enabled={c.enabled} /></td>
+                    <td className="px-3 py-3 text-right text-slate-300">{c.visits}</td>
+                    <td className="px-3 py-3 text-right text-white font-semibold">{c.points.toLocaleString("pt-BR")}</td>
+                    <td className="px-3 py-3 text-right text-slate-400 text-xs">{new Date(c.createdAt).toLocaleDateString("pt-BR")}</td>
+                    <td className="px-5 py-3 text-right">
+                      <QuickActions
+                        row={c}
+                        onView={() => setSelectedId(c.id)}
+                        onEdit={() => setSelectedId(c.id)}
+                        onAddPoints={() => setPointsFor(c)}
+                        onVisit={refresh}
+                        onQr={() => setQrFor(c)}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {/* Mobile cards */}
+          <div className="md:hidden divide-y divide-white/5">
+            {pageRows.map((c) => (
+              <div key={c.id} className="p-4 space-y-3">
+                <div className="flex items-center gap-3 cursor-pointer" onClick={() => setSelectedId(c.id)}>
+                  <div className="size-10 rounded-full grid place-items-center font-bold text-xs bg-accent-blue/15 text-accent-blue">
+                    {c.name.slice(0, 2).toUpperCase()}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="font-medium text-white truncate">{c.name}</div>
+                    <div className="text-xs text-slate-500 truncate">{c.phone ?? c.email ?? c.cpf ?? "—"}</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-white font-semibold text-sm">{c.points.toLocaleString("pt-BR")} pts</div>
+                    <div className="text-[10px] text-slate-500">{c.visits} visitas</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <TierBadge tier={c.tier} />
+                  <StatusBadge enabled={c.enabled} />
+                </div>
+                <QuickActions
+                  row={c}
+                  onView={() => setSelectedId(c.id)}
+                  onEdit={() => setSelectedId(c.id)}
+                  onAddPoints={() => setPointsFor(c)}
+                  onVisit={refresh}
+                  onQr={() => setQrFor(c)}
+                />
+              </div>
+            ))}
+          </div>
         </div>
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between text-xs text-slate-400">
+            <div>Mostrando {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, sorted.length)} de {sorted.length}</div>
+            <div className="flex items-center gap-2">
+              <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={safePage === 1}
+                className="px-3 py-1.5 rounded-full border border-white/10 hover:bg-white/5 disabled:opacity-40">Anterior</button>
+              <span className="text-slate-300">{safePage} / {totalPages}</span>
+              <button onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={safePage === totalPages}
+                className="px-3 py-1.5 rounded-full border border-white/10 hover:bg-white/5 disabled:opacity-40">Próximo</button>
+            </div>
+          </div>
+        )}
+        </>
         )}
       </div>
       {open && <NewCustomerModal onClose={() => setOpen(false)} onCreated={() => qc.invalidateQueries({ queryKey: ["my-customers"] })} />}
@@ -136,7 +267,166 @@ function ClientesPage() {
           onChanged={() => qc.invalidateQueries({ queryKey: ["my-customers"] })}
         />
       )}
+      {pointsFor && (
+        <QuickPointsModal row={pointsFor} onClose={() => setPointsFor(null)} onDone={refresh} />
+      )}
+      {qrFor && (
+        <QuickQrModal row={qrFor} onClose={() => setQrFor(null)} />
+      )}
     </>
+  );
+}
+
+// ===================== Ações rápidas inline =================================
+
+function QuickActions({ row, onView, onEdit, onAddPoints, onVisit, onQr }: {
+  row: CustomerRow;
+  onView: () => void;
+  onEdit: () => void;
+  onAddPoints: () => void;
+  onVisit: () => void;
+  onQr: () => void;
+}) {
+  const visitFn = useServerFn(registerVisit);
+  const [busy, setBusy] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const walletUrl = typeof window !== "undefined" ? `${window.location.origin}/card/${row.id}` : `/card/${row.id}`;
+
+  const doVisit = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (busy) return;
+    setBusy(true);
+    try {
+      await visitFn({ data: { cardId: row.id } });
+      toast.success("Visita registrada.");
+      onVisit();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Falha ao registrar visita.");
+    } finally { setBusy(false); }
+  };
+
+  const shareQr = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      const payload = row.customerCode ?? `LOOPIN:C:${row.id}`;
+      const dataUrl = await QRCode.toDataURL(payload, { width: 600, margin: 1 });
+      const blob = await (await fetch(dataUrl)).blob();
+      const file = new File([blob], `qr-${row.name}.png`, { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: `QR de ${row.name}` });
+      } else {
+        const a = document.createElement("a"); a.href = dataUrl; a.download = file.name; a.click();
+        toast.success("QR Code baixado.");
+      }
+    } catch (err) { console.error(err); toast.error("Falha ao compartilhar."); }
+  };
+
+  const stop = (fn: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); fn(); setMenu(false); };
+
+  return (
+    <div className="inline-flex items-center gap-1 relative" onClick={(e) => e.stopPropagation()}>
+      <IconBtn label="Adicionar pontos" onClick={stop(onAddPoints)}><Plus className="size-3.5" /></IconBtn>
+      <IconBtn label="Registrar visita" onClick={doVisit} disabled={busy}><MapPin className="size-3.5" /></IconBtn>
+      <IconBtn label="Visualizar QR Code" onClick={stop(onQr)}><QrIcon className="size-3.5" /></IconBtn>
+      <IconBtn label="Compartilhar QR" onClick={shareQr}><Share2 className="size-3.5" /></IconBtn>
+      <a href={walletUrl} target="_blank" rel="noreferrer" title="Abrir Wallet Digital"
+        onClick={(e) => e.stopPropagation()}
+        className="size-8 grid place-items-center rounded-full border border-white/10 text-slate-300 hover:bg-white/5">
+        <CreditCard className="size-3.5" />
+      </a>
+      <button onClick={(e) => { e.stopPropagation(); setMenu((m) => !m); }} title="Mais"
+        className="size-8 grid place-items-center rounded-full border border-white/10 text-slate-300 hover:bg-white/5">
+        <MoreVertical className="size-3.5" />
+      </button>
+      {menu && (
+        <div className="absolute right-0 top-full mt-1 z-20 bg-space-900 border border-white/10 rounded-2xl py-1 min-w-[160px] shadow-2xl">
+          <button onClick={stop(onView)} className="w-full text-left px-4 py-2 text-xs text-slate-200 hover:bg-white/5 flex items-center gap-2"><Eye className="size-3.5" /> Visualizar</button>
+          <button onClick={stop(onEdit)} className="w-full text-left px-4 py-2 text-xs text-slate-200 hover:bg-white/5 flex items-center gap-2"><Pencil className="size-3.5" /> Editar</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function IconBtn({ children, label, onClick, disabled }: {
+  children: React.ReactNode; label: string; onClick: (e: React.MouseEvent) => void; disabled?: boolean;
+}) {
+  return (
+    <button title={label} aria-label={label} onClick={onClick} disabled={disabled}
+      className="size-8 grid place-items-center rounded-full border border-white/10 text-slate-300 hover:bg-white/5 disabled:opacity-40">
+      {children}
+    </button>
+  );
+}
+
+function QuickPointsModal({ row, onClose, onDone }: { row: CustomerRow; onClose: () => void; onDone: () => void }) {
+  const add = useServerFn(addPointsToCard);
+  const [amount, setAmount] = useState(1);
+  const [note, setNote] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loading || amount < 1) return;
+    setLoading(true);
+    try {
+      const r = await add({ data: { cardId: row.id, amount, note: note.trim() || undefined } });
+      toast.success(`+${amount} pts`, { description: `Novo saldo: ${r.totalPoints.toLocaleString("pt-BR")}` });
+      onDone();
+      onClose();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Falha ao registrar pontos.");
+    } finally { setLoading(false); }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4">
+      <form onSubmit={submit} className="w-full max-w-sm bg-space-900 border border-white/10 rounded-3xl p-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-semibold text-white">Adicionar pontos</h3>
+          <button type="button" onClick={onClose} className="size-8 grid place-items-center rounded-full hover:bg-white/5 text-slate-400"><X className="size-4" /></button>
+        </div>
+        <p className="text-xs text-slate-400">{row.name}</p>
+        <div>
+          <label className="text-xs uppercase tracking-widest text-slate-400">Quantidade</label>
+          <input type="number" min={1} max={100000} value={amount} onChange={(e) => setAmount(Number(e.target.value))}
+            className="mt-1 w-full bg-space-950 border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-accent-blue" />
+        </div>
+        <div>
+          <label className="text-xs uppercase tracking-widest text-slate-400">Observação (opcional)</label>
+          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={280}
+            className="mt-1 w-full bg-space-950 border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-accent-blue"
+            placeholder="Ex.: combo do almoço" />
+        </div>
+        <button type="submit" disabled={loading} className="w-full py-3 rounded-full bg-white text-space-950 font-semibold hover:bg-slate-200 disabled:opacity-50">
+          {loading ? "Salvando…" : "Adicionar pontos"}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+function QuickQrModal({ row, onClose }: { row: CustomerRow; onClose: () => void }) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const payload = row.customerCode ?? `LOOPIN:C:${row.id}`;
+  useEffect(() => {
+    if (canvasRef.current) {
+      QRCode.toCanvas(canvasRef.current, payload, { width: 240, margin: 1, color: { dark: "#020617", light: "#ffffff" } }).catch(() => undefined);
+    }
+  }, [payload]);
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onClick={onClose}>
+      <div className="w-full max-w-sm bg-space-900 border border-white/10 rounded-3xl p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-semibold text-white">QR Code · {row.name}</h3>
+          <button type="button" onClick={onClose} className="size-8 grid place-items-center rounded-full hover:bg-white/5 text-slate-400"><X className="size-4" /></button>
+        </div>
+        <div className="grid place-items-center">
+          <div className="bg-white p-3 rounded-2xl"><canvas ref={canvasRef} /></div>
+        </div>
+        <p className="text-center text-xs text-slate-500 break-all">{payload}</p>
+      </div>
+    </div>
   );
 }
 
