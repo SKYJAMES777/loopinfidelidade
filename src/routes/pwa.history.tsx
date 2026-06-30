@@ -16,7 +16,7 @@ function PwaHistory() {
         <h1 className="text-2xl font-bold text-white tracking-tight mt-1">Histórico</h1>
       </header>
       {customerHistory.length === 0 ? (
-        <EmptyState icon={Clock} title="Sem atividade ainda" description="Seu histórico de compras, cashback e resgates aparecerá aqui." />
+        <EmptyState icon={Clock} title="Sem atividade ainda" description="Seu histórico de compras, e resgates aparecerá aqui." />
       ) : (
       <div className="rounded-2xl bg-white/[0.03] border border-white/5 divide-y divide-white/5">
         {customerHistory.map((h) => (

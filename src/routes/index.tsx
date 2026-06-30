@@ -20,7 +20,7 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Loopin — Fidelização inteligente para seu negócio" },
-      { name: "description", content: "Wallet digital, QR Codes, cashback, pontos, WhatsApp e CRM em uma única plataforma SaaS premium. Transforme clientes ocasionais em recorrentes." },
+      { name: "description", content: "Wallet digital, QR Codes, pontos, pontos, WhatsApp e CRM em uma única plataforma SaaS premium. Transforme clientes ocasionais em recorrentes." },
     ],
   }),
   component: Landing,
@@ -31,7 +31,7 @@ const features = [
   { icon: QrCode, title: "QR Codes Inteligentes", desc: "Um QR para a loja captar clientes e outro para cada cliente acumular pontos em segundos." },
   { icon: MessageCircle, title: "WhatsApp CRM", desc: "Campanhas segmentadas e chatbot automatizado integrados ao seu CRM em um só lugar." },
   { icon: BellRing, title: "Push por Geolocalização", desc: "Notifique clientes quando estiverem a 100m, 300m ou 1km do seu estabelecimento." },
-  { icon: Sparkles, title: "Cashback + Pontos", desc: "Configure regras flexíveis de pontuação, cashback e prêmios em poucos cliques." },
+  { icon: Sparkles, title: "Pontos Cashback + Pontos Recompensas", desc: "Configure regras flexíveis de pontuação, e prêmios em poucos cliques." },
   { icon: BarChart3, title: "CRM Inteligente", desc: "Frequência, ticket médio, recorrência e categorias favoritas em dashboards limpos." },
 ];
 
@@ -92,7 +92,7 @@ function Landing() {
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: 0.15 }}
             className="mt-6 text-lg text-slate-400 max-w-xl leading-relaxed"
           >
-            Wallet digital, QR Code, cashback, pontos, WhatsApp e CRM em uma plataforma SaaS premium.
+            Wallet digital, QR Code, pontos, pontos, WhatsApp e CRM em uma plataforma SaaS premium.
             Aumente frequência, ticket médio e recorrência sem complicação.
           </motion.p>
 
@@ -178,7 +178,7 @@ function Landing() {
           </h2>
           <p className="text-slate-400 leading-relaxed mb-8">
             Cliente escaneia o QR da loja, se cadastra em segundos e recebe um cartão Wallet automaticamente.
-            Saldo, cashback, promoções e push notifications sincronizam em tempo real.
+            Saldo, pontos, promoções e push notifications sincronizam em tempo real.
           </p>
           <ul className="space-y-3">
             {[
@@ -354,7 +354,7 @@ function Landing() {
           {role === "establishment" ? (
             <div className="space-y-3 pt-2">
               <p className="text-sm text-slate-300">
-                Acesse o painel do seu estabelecimento para gerenciar CRM, campanhas, Wallet e cashback.
+                Acesse o painel do seu estabelecimento para gerenciar CRM, campanhas, Wallet e pontos.
               </p>
               <Link
                 to="/app/login"
