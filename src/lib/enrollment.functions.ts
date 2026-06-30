@@ -199,6 +199,10 @@ const ownerEnrollSchema = z.object({
   name: nameField,
   cpf: cpfField,
   email: emailField,
+  phone: z.string().trim().max(40).optional().nullable().transform((v) => (v ? v : null)),
+  birthDate: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida.").optional().nullable().transform((v) => (v ? v : null)),
+  notes: z.string().trim().max(1000).optional().nullable().transform((v) => (v ? v : null)),
+  enabled: z.boolean().optional().default(true),
 });
 
 export type OwnerEnrollResult = {
@@ -240,8 +244,11 @@ export const enrollCustomerByOwner = createServerFn({ method: "POST" })
           customer_name: data.name,
           customer_cpf: data.cpf,
           customer_email: data.email,
+          customer_phone: data.phone,
+          customer_birth_date: data.birthDate,
+          customer_notes: data.notes,
           points: 0,
-          enabled: true,
+          enabled: data.enabled ?? true,
         })
         .select("id").single();
       if (cardErr) throw new Error("Não foi possível criar o cartão: " + cardErr.message);
@@ -433,6 +440,8 @@ export type CustomerDetails = {
   cpf: string | null;
   email: string | null;
   phone: string | null;
+  birthDate: string | null;
+  notes: string | null;
   points: number;
   visits: number;
   lastVisitAt: string | null;
@@ -472,7 +481,7 @@ export const getCustomerDetails = createServerFn({ method: "GET" })
 
     const { data: card, error } = await supabaseAdmin
       .from("wallet_cards")
-      .select("id, customer_name, customer_cpf, customer_email, customer_phone, points, enabled, created_at, establishment_id")
+      .select("id, customer_name, customer_cpf, customer_email, customer_phone, customer_birth_date, customer_notes, points, enabled, created_at, establishment_id")
       .eq("id", data.cardId).maybeSingle();
     if (error || !card) throw new Error("Cliente não encontrado.");
     if (card.establishment_id !== est.id) throw new Error("Cliente pertence a outro estabelecimento.");
@@ -502,6 +511,8 @@ export const getCustomerDetails = createServerFn({ method: "GET" })
       cpf: card.customer_cpf,
       email: card.customer_email,
       phone: card.customer_phone,
+      birthDate: (card as unknown as { customer_birth_date: string | null }).customer_birth_date ?? null,
+      notes: (card as unknown as { customer_notes: string | null }).customer_notes ?? null,
       points: card.points ?? 0,
       visits,
       lastVisitAt,
@@ -519,6 +530,9 @@ const updateCustomerSchema = z.object({
   cpf: cpfField,
   email: emailField,
   phone: z.string().trim().max(40).optional().nullable().transform((v) => (v ? v : null)),
+  birthDate: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida.").optional().nullable().transform((v) => (v ? v : null)),
+  notes: z.string().trim().max(1000).optional().nullable().transform((v) => (v ? v : null)),
+  enabled: z.boolean().optional(),
 });
 
 export const updateCustomer = createServerFn({ method: "POST" })
@@ -541,6 +555,9 @@ export const updateCustomer = createServerFn({ method: "POST" })
       customer_cpf: data.cpf,
       customer_email: data.email,
       customer_phone: data.phone,
+      customer_birth_date: data.birthDate,
+      customer_notes: data.notes,
+      ...(typeof data.enabled === "boolean" ? { enabled: data.enabled } : {}),
     }).eq("id", card.id);
     if (error) throw new Error("Falha ao atualizar cliente: " + error.message);
     return { ok: true };

@@ -483,6 +483,10 @@ function NewCustomerModal({ onClose, onCreated }: { onClose: () => void; onCreat
   const [name, setName] = useState("");
   const [cpf, setCpf] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [birthDate, setBirthDate] = useState("");
+  const [notes, setNotes] = useState("");
+  const [enabled, setEnabled] = useState(true);
   const [loading, setLoading] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
@@ -490,7 +494,15 @@ function NewCustomerModal({ onClose, onCreated }: { onClose: () => void; onCreat
     if (loading) return;
     setLoading(true);
     try {
-      const r = await enroll({ data: { name: name.trim(), cpf: cpf.trim(), email: email.trim() } });
+      const r = await enroll({ data: {
+        name: name.trim(),
+        cpf: cpf.trim(),
+        email: email.trim(),
+        phone: phone.trim() || null,
+        birthDate: birthDate.trim() || null,
+        notes: notes.trim() || null,
+        enabled,
+      } });
       toast.success("Cliente cadastrado", { description: `${r.customerName} foi adicionado(a) ao CRM.` });
       onCreated();
       onClose();
@@ -504,7 +516,7 @@ function NewCustomerModal({ onClose, onCreated }: { onClose: () => void; onCreat
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4">
-      <form onSubmit={submit} className="w-full max-w-md bg-space-900 border border-white/10 rounded-3xl p-6 space-y-4">
+      <form onSubmit={submit} className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-space-900 border border-white/10 rounded-3xl p-6 space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-semibold text-white">Novo cliente</h3>
           <button type="button" onClick={onClose} className="size-8 grid place-items-center rounded-full hover:bg-white/5 text-slate-400">
@@ -529,6 +541,28 @@ function NewCustomerModal({ onClose, onCreated }: { onClose: () => void; onCreat
             className="mt-1 w-full bg-space-950 border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-accent-blue"
             placeholder="cliente@email.com" />
         </div>
+        <div>
+          <label className="text-xs uppercase tracking-widest text-slate-400">Telefone</label>
+          <input value={phone} onChange={(e) => setPhone(e.target.value)}
+            placeholder="(11) 90000-0000"
+            className="mt-1 w-full bg-space-950 border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-accent-blue" />
+        </div>
+        <div>
+          <label className="text-xs uppercase tracking-widest text-slate-400">Data de nascimento <span className="normal-case text-slate-500">(opcional)</span></label>
+          <input type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)}
+            className="mt-1 w-full bg-space-950 border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-accent-blue" />
+        </div>
+        <div>
+          <label className="text-xs uppercase tracking-widest text-slate-400">Observações <span className="normal-case text-slate-500">(opcional)</span></label>
+          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={1000}
+            placeholder="Preferências, alergias, anotações internas…"
+            className="mt-1 w-full bg-space-950 border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-accent-blue resize-none" />
+        </div>
+        <label className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-space-950 px-4 py-3">
+          <span className="text-sm text-slate-200">Status ativo</span>
+          <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)}
+            className="size-4 accent-accent-blue" />
+        </label>
         <button type="submit" disabled={loading} className="w-full py-3 rounded-full bg-white text-space-950 font-semibold hover:bg-slate-200 disabled:opacity-50 transition">
           {loading ? "Salvando…" : "Cadastrar cliente"}
         </button>
@@ -651,19 +685,28 @@ function InfoPanel({ data }: { data: CustomerDetails }) {
     ["CPF", data.cpf ? maskCpfView(data.cpf) : "—"],
     ["E-mail", data.email ?? "—"],
     ["Telefone", data.phone ?? "—"],
+    ["Nascimento", data.birthDate ? new Date(data.birthDate + "T00:00:00").toLocaleDateString("pt-BR") : "—"],
     ["Cadastrado em", new Date(data.createdAt).toLocaleDateString("pt-BR")],
     ["Pontuação atual", data.points.toLocaleString("pt-BR")],
     ["Visitas", String(data.visits)],
     ["Última visita", data.lastVisitAt ? new Date(data.lastVisitAt).toLocaleString("pt-BR") : "—"],
   ];
   return (
-    <div className="rounded-2xl border border-white/5 bg-white/[0.02] divide-y divide-white/5">
-      {rows.map(([k, v]) => (
-        <div key={k} className="flex items-center justify-between px-4 py-3 text-sm">
-          <span className="text-slate-400">{k}</span>
-          <span className="text-white font-medium text-right">{v}</span>
+    <div className="space-y-3">
+      <div className="rounded-2xl border border-white/5 bg-white/[0.02] divide-y divide-white/5">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex items-center justify-between px-4 py-3 text-sm">
+            <span className="text-slate-400">{k}</span>
+            <span className="text-white font-medium text-right">{v}</span>
+          </div>
+        ))}
+      </div>
+      {data.notes ? (
+        <div className="rounded-2xl border border-white/5 bg-white/[0.02] px-4 py-3 text-sm">
+          <div className="text-slate-400 mb-1">Observações</div>
+          <div className="text-white whitespace-pre-wrap">{data.notes}</div>
         </div>
-      ))}
+      ) : null}
     </div>
   );
 }
@@ -815,6 +858,8 @@ function EditCustomerForm({ customer, onCancel, onSaved }:
   const [cpf, setCpf] = useState(customer.cpf ? maskCpfCrm(customer.cpf) : "");
   const [email, setEmail] = useState(customer.email ?? "");
   const [phone, setPhone] = useState(customer.phone ?? "");
+  const [birthDate, setBirthDate] = useState(customer.birthDate ?? "");
+  const [notes, setNotes] = useState(customer.notes ?? "");
   const [loading, setLoading] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
@@ -828,6 +873,8 @@ function EditCustomerForm({ customer, onCancel, onSaved }:
         cpf: cpf.trim(),
         email: email.trim(),
         phone: phone.trim() || null,
+        birthDate: birthDate.trim() || null,
+        notes: notes.trim() || null,
       } });
       toast.success("Cliente atualizado.");
       onSaved();
@@ -858,6 +905,16 @@ function EditCustomerForm({ customer, onCancel, onSaved }:
         <input value={phone} onChange={(e) => setPhone(e.target.value)}
           placeholder="(11) 90000-0000"
           className="mt-1 w-full bg-space-950 border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-accent-blue" />
+      </div>
+      <div>
+        <label className="text-xs uppercase tracking-widest text-slate-400">Data de nascimento <span className="normal-case text-slate-500">(opcional)</span></label>
+        <input type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)}
+          className="mt-1 w-full bg-space-950 border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-accent-blue" />
+      </div>
+      <div>
+        <label className="text-xs uppercase tracking-widest text-slate-400">Observações <span className="normal-case text-slate-500">(opcional)</span></label>
+        <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={1000}
+          className="mt-1 w-full bg-space-950 border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-accent-blue resize-none" />
       </div>
       <div className="flex gap-2 pt-2">
         <button type="button" onClick={onCancel} className="flex-1 py-3 rounded-full border border-white/10 text-slate-200 hover:bg-white/5">
