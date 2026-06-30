@@ -196,6 +196,23 @@ async function loadSnapshotByCardId(id: string): Promise<CardSnapshot> {
       tier,
       design,
     };
+}
+
+export const getCardSnapshot = createServerFn({ method: "GET" })
+  .inputValidator((data: unknown) => snapSchema.parse(data))
+  .handler(async ({ data }): Promise<CardSnapshot> => loadSnapshotByCardId(data.id));
+
+export const getCardSnapshotByToken = createServerFn({ method: "GET" })
+  .inputValidator((data: unknown) => tokenSchema.parse(data))
+  .handler(async ({ data }): Promise<CardSnapshot> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row, error } = await supabaseAdmin
+      .from("wallet_cards")
+      .select("id")
+      .eq("public_token", data.token)
+      .maybeSingle();
+    if (error || !row) throw new Error("Cartão não encontrado.");
+    return loadSnapshotByCardId(row.id);
   });
 
 const cardIdSchema = z.object({ cardId: z.string().uuid() });
