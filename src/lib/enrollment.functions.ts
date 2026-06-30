@@ -302,6 +302,38 @@ export const listRewardsByCard = createServerFn({ method: "GET" })
     }));
   });
 
+export const listVisitsByCard = createServerFn({ method: "GET" })
+  .inputValidator((d: unknown) => cardIdSchema.parse(d))
+  .handler(async ({ data }): Promise<CardVisitRow[]> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: rows, error } = await supabaseAdmin
+      .from("customer_visits")
+      .select("id, created_at, note")
+      .eq("card_id", data.cardId)
+      .order("created_at", { ascending: false })
+      .limit(30);
+    if (error) throw new Error("Falha ao carregar visitas.");
+    return (rows ?? []).map((r) => ({ id: r.id, createdAt: r.created_at, note: r.note ?? null }));
+  });
+
+export const listCampaignsByCard = createServerFn({ method: "GET" })
+  .inputValidator((d: unknown) => cardIdSchema.parse(d))
+  .handler(async ({ data }): Promise<CardCampaignRow[]> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: card } = await supabaseAdmin
+      .from("wallet_cards").select("establishment_id").eq("id", data.cardId).maybeSingle();
+    if (!card) return [];
+    const { data: rows, error } = await supabaseAdmin
+      .from("geofence_campaigns")
+      .select("id, title, body, url")
+      .eq("establishment_id", card.establishment_id)
+      .eq("enabled", true)
+      .order("updated_at", { ascending: false })
+      .limit(10);
+    if (error) return [];
+    return (rows ?? []).map((r) => ({ id: r.id, title: r.title, body: r.body, url: r.url ?? null }));
+  });
+
 const ownerEnrollSchema = z.object({
   name: nameField,
   cpf: cpfField,
