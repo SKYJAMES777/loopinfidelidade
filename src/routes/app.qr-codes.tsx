@@ -9,7 +9,7 @@ import { TopBar } from "@/components/loopin/TopBar";
 import { PageHeader } from "@/components/loopin/PageHeader";
 import { QrScannerModal } from "@/components/loopin/QrScannerModal";
 import { getOrCreateStoreQr, type StoreQrSnapshot } from "@/lib/qr.functions";
-import { enrollCustomerByOwner, addPointsByCustomerCode, type OwnerEnrollResult, type AddPointsResult } from "@/lib/enrollment.functions";
+import { enrollCustomerByOwner, addPointsByCustomerCode, getCardSnapshot, type OwnerEnrollResult, type AddPointsResult, type CardSnapshot } from "@/lib/enrollment.functions";
 import { validateVoucher, consumeVoucher, type VoucherCheck } from "@/lib/vouchers.functions";
 
 export const Route = createFileRoute("/app/qr-codes")({
@@ -22,6 +22,7 @@ function QrPage() {
   const fetchQr = useServerFn(getOrCreateStoreQr);
   const enroll = useServerFn(enrollCustomerByOwner);
   const addPoints = useServerFn(addPointsByCustomerCode);
+  const fetchSnap = useServerFn(getCardSnapshot);
   const checkVoucher = useServerFn(validateVoucher);
   const useVoucher = useServerFn(consumeVoucher);
   const [data, setData] = useState<StoreQrSnapshot | null>(null);
@@ -232,7 +233,7 @@ function QrPage() {
 
       <QrScannerModal open={scannerOpen} onClose={() => setScannerOpen(false)} onResult={onScanned} />
       <EnrollModal open={enrollOpen} onClose={() => setEnrollOpen(false)} enroll={enroll} />
-      <AddPointsScanModal code={scannedCode} onClose={() => setScannedCode(null)} addPoints={addPoints} />
+      <AddPointsScanModal code={scannedCode} onClose={() => setScannedCode(null)} addPoints={addPoints} fetchSnap={fetchSnap} />
       <VoucherValidationModal state={voucherCheck} onClose={() => setVoucherCheck(null)} useVoucher={useVoucher} />
     </>
   );
