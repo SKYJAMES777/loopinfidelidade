@@ -543,6 +543,66 @@ export const updateCustomer = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+// =================== Ações rápidas (CRM-002) ================================
+
+const quickPointsSchema = z.object({
+  cardId: z.string().uuid(),
+  amount: z.number().int().positive().max(100000),
+  note: z.string().max(280).optional(),
+});
+
+export const addPointsToCard = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => quickPointsSchema.parse(d))
+  .handler(async ({ data, context }): Promise<{ totalPoints: number }> => {
+    const { userId } = context;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: est } = await supabaseAdmin.from("establishments")
+      .select("id").eq("owner_id", userId).maybeSingle();
+    if (!est) throw new Error("Estabelecimento não encontrado.");
+    const { data: card } = await supabaseAdmin
+      .from("wallet_cards").select("id, points, establishment_id").eq("id", data.cardId).maybeSingle();
+    if (!card || card.establishment_id !== est.id) throw new Error("Cliente não encontrado.");
+    const { error: txErr } = await supabaseAdmin.from("point_transactions").insert({
+      card_id: card.id, establishment_id: est.id,
+      amount: data.amount, type: "EARN", note: data.note ?? null, created_by: userId,
+    });
+    if (txErr) throw new Error("Falha ao registrar pontos: " + txErr.message);
+    await supabaseAdmin.from("customer_visits").insert({
+      establishment_id: est.id, card_id: card.id,
+      source: "POINTS_QUICK", note: data.note ?? null, created_by: userId,
+    });
+    const total = (card.points ?? 0) + data.amount;
+    const { error: updErr } = await supabaseAdmin.from("wallet_cards").update({ points: total }).eq("id", card.id);
+    if (updErr) throw new Error("Falha ao atualizar saldo: " + updErr.message);
+    return { totalPoints: total };
+  });
+
+const visitSchema = z.object({
+  cardId: z.string().uuid(),
+  note: z.string().max(280).optional(),
+});
+
+export const registerVisit = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => visitSchema.parse(d))
+  .handler(async ({ data, context }): Promise<{ ok: true }> => {
+    const { userId } = context;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: est } = await supabaseAdmin.from("establishments")
+      .select("id").eq("owner_id", userId).maybeSingle();
+    if (!est) throw new Error("Estabelecimento não encontrado.");
+    const { data: card } = await supabaseAdmin
+      .from("wallet_cards").select("id, establishment_id").eq("id", data.cardId).maybeSingle();
+    if (!card || card.establishment_id !== est.id) throw new Error("Cliente não encontrado.");
+    const { error } = await supabaseAdmin.from("customer_visits").insert({
+      establishment_id: est.id, card_id: card.id,
+      source: "MANUAL", note: data.note ?? null, created_by: userId,
+    });
+    if (error) throw new Error("Falha ao registrar visita: " + error.message);
+    return { ok: true };
+  });
+
 const toggleSchema = z.object({ cardId: z.string().uuid(), enabled: z.boolean() });
 
 export const setCustomerEnabled = createServerFn({ method: "POST" })
