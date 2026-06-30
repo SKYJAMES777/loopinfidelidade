@@ -9,6 +9,16 @@ import {
 
 export type EnrollResult = { cardId: string; publicToken: string };
 
+export type StorePublicInfo = {
+  establishmentId: string;
+  name: string;
+  logoUrl: string | null;
+  description: string | null;
+  programName: string;
+  primary: string;
+  secondary: string;
+};
+
 export type CardSnapshot = {
   cardId: string;
   publicToken: string;
@@ -81,8 +91,46 @@ const enrollSchema = z.object({
   code: z.string().min(2).max(80),
   name: nameField,
   cpf: cpfField,
-  email: emailField,
+  phone: z.string().trim().min(8, "Telefone obrigatório.").max(40),
+  email: z.string().trim().max(180).optional().nullable()
+    .transform((v) => (v ? v.toLowerCase() : null))
+    .refine((v) => v === null || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), { message: "E-mail inválido." }),
 });
+
+const storeCodeSchema = z.object({ code: z.string().min(2).max(80) });
+
+export const getStorePublicInfo = createServerFn({ method: "GET" })
+  .inputValidator((data: unknown) => storeCodeSchema.parse(data))
+  .handler(async ({ data }): Promise<StorePublicInfo> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: qr, error } = await supabaseAdmin
+      .from("qr_codes")
+      .select("establishment_id, enabled, type, establishments(name, logo_url, description, wallet_design, preferences)")
+      .eq("code", data.code)
+      .maybeSingle();
+    if (error) throw new Error("Falha ao localizar o estabelecimento.");
+    if (!qr || qr.type !== "STORE" || !qr.enabled) throw new Error("QR Code inválido ou desativado.");
+    const est = (qr as unknown as {
+      establishment_id: string;
+      establishments?: {
+        name?: string; logo_url?: string | null; description?: string | null;
+        wallet_design?: Record<string, unknown> | null;
+        preferences?: { program_name?: string } | null;
+      };
+    }).establishments ?? {};
+    const design = (est.wallet_design ?? {}) as Record<string, unknown>;
+    const hex = (v: unknown, fb: string) =>
+      typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : fb;
+    return {
+      establishmentId: qr.establishment_id,
+      name: est.name ?? "Estabelecimento",
+      logoUrl: (design.logo_url as string | undefined) ?? est.logo_url ?? null,
+      description: est.description ?? null,
+      programName: est.preferences?.program_name ?? "Programa Fidelidade",
+      primary: hex(design.primary, DEFAULT_WALLET_DESIGN.primary),
+      secondary: hex(design.secondary, DEFAULT_WALLET_DESIGN.secondary),
+    };
+  });
 
 export const enrollByStoreCode = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => enrollSchema.parse(data))
@@ -116,6 +164,7 @@ export const enrollByStoreCode = createServerFn({ method: "POST" })
         customer_name: data.name,
         customer_cpf: data.cpf,
         customer_email: data.email,
+        customer_phone: data.phone,
         points: 0,
         enabled: true,
       })
