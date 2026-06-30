@@ -402,29 +402,6 @@ function QuickPointsModal({ row, onClose, onDone }: { row: CustomerRow; onClose:
   );
 }
 
-function QuickQrModal({ row, onClose }: { row: CustomerRow; onClose: () => void }) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const payload = row.customerCode ?? `LOOPIN:C:${row.id}`;
-  useEffect(() => {
-    if (canvasRef.current) {
-      QRCode.toCanvas(canvasRef.current, payload, { width: 240, margin: 1, color: { dark: "#020617", light: "#ffffff" } }).catch(() => undefined);
-    }
-  }, [payload]);
-  return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onClick={onClose}>
-      <div className="w-full max-w-sm bg-space-900 border border-white/10 rounded-3xl p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-white">QR Code · {row.name}</h3>
-          <button type="button" onClick={onClose} className="size-8 grid place-items-center rounded-full hover:bg-white/5 text-slate-400"><X className="size-4" /></button>
-        </div>
-        <div className="grid place-items-center">
-          <div className="bg-white p-3 rounded-2xl"><canvas ref={canvasRef} /></div>
-        </div>
-        <p className="text-center text-xs text-slate-500 break-all">{payload}</p>
-      </div>
-    </div>
-  );
-}
 
 function NewCustomerModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
   const enroll = useServerFn(enrollCustomerByOwner);
