@@ -251,7 +251,12 @@ function QrPage() {
       </div>
 
       <QrScannerModal open={scannerOpen} onClose={() => setScannerOpen(false)} onResult={onScanned} />
-      <EnrollModal open={enrollOpen} onClose={() => setEnrollOpen(false)} enroll={enroll} />
+      <EnrollModal
+        open={enrollOpen}
+        onClose={() => setEnrollOpen(false)}
+        enroll={enroll}
+        onEnrolled={() => qc.invalidateQueries({ queryKey: ["my-customers"] })}
+      />
       <AttendanceModal
         code={scannedCode}
         onClose={() => setScannedCode(null)}
