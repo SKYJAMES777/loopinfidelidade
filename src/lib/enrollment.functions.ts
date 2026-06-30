@@ -20,6 +20,21 @@ export type CardSnapshot = {
   customerCode: string;
   tier: "Bronze" | "Prata" | "Ouro" | "Diamante";
   design: WalletDesign;
+  establishment: {
+    description: string | null;
+    phone: string | null;
+    whatsapp: string | null;
+    address: string | null;
+    formattedAddress: string | null;
+    businessHours: string | null;
+  };
+  programRules: {
+    programName: string;
+    currencyName: string;
+    pointsPerVisit: number;
+    pointsPerPurchase: number;
+    tiers: { bronze: number; silver: number; gold: number; diamond: number };
+  };
 };
 
 export type CardHistoryRow = {
@@ -38,6 +53,9 @@ export type CardRewardRow = {
   costPoints: number;
   validityDays: number;
 };
+
+export type CardVisitRow = { id: string; createdAt: string; note: string | null };
+export type CardCampaignRow = { id: string; title: string; body: string; url: string | null };
 
 // --- Validações de CPF / e-mail ---------------------------------------------
 function onlyDigits(v: string) { return (v || "").replace(/\D/g, ""); }
@@ -134,7 +152,7 @@ async function loadSnapshotByCardId(id: string): Promise<CardSnapshot> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: card, error } = await supabaseAdmin
       .from("wallet_cards")
-      .select("id, public_token, customer_name, points, establishment_id, establishments(name, wallet_design, logo_url, preferences)")
+      .select("id, public_token, customer_name, points, establishment_id, establishments(name, wallet_design, logo_url, preferences, description, phone, whatsapp, address, formatted_address, business_hours)")
       .eq("id", id)
       .maybeSingle();
     if (error) { console.error("[snap] err", error); throw new Error("Falha ao carregar o cartão."); }
@@ -159,7 +177,19 @@ async function loadSnapshotByCardId(id: string): Promise<CardSnapshot> {
         name?: string;
         wallet_design?: unknown;
         logo_url?: string | null;
-        preferences?: { tiers?: { bronze?: number; silver?: number; gold?: number; diamond?: number } } | null;
+        preferences?: {
+          program_name?: string;
+          currency_name?: string;
+          points_per_visit?: number;
+          points_per_purchase?: number;
+          tiers?: { bronze?: number; silver?: number; gold?: number; diamond?: number };
+        } | null;
+        description?: string | null;
+        phone?: string | null;
+        whatsapp?: string | null;
+        address?: string | null;
+        formatted_address?: string | null;
+        business_hours?: string | null;
       };
     }).establishments ?? {};
     const estName = est.name ?? "";
@@ -184,6 +214,9 @@ async function loadSnapshotByCardId(id: string): Promise<CardSnapshot> {
     };
     const tier = tierFromVisits(visits, est.preferences?.tiers ?? null);
 
+    const prefs = est.preferences ?? {};
+    const tiersPref = prefs.tiers ?? {};
+
     return {
       cardId: card.id,
       publicToken: card.public_token,
@@ -195,6 +228,26 @@ async function loadSnapshotByCardId(id: string): Promise<CardSnapshot> {
       customerCode: custQr?.code ?? card.id,
       tier,
       design,
+      establishment: {
+        description: est.description ?? null,
+        phone: est.phone ?? null,
+        whatsapp: est.whatsapp ?? null,
+        address: est.address ?? null,
+        formattedAddress: est.formatted_address ?? null,
+        businessHours: est.business_hours ?? null,
+      },
+      programRules: {
+        programName: prefs.program_name ?? "Programa Fidelidade",
+        currencyName: prefs.currency_name ?? "Pontos",
+        pointsPerVisit: prefs.points_per_visit ?? 10,
+        pointsPerPurchase: prefs.points_per_purchase ?? 1,
+        tiers: {
+          bronze: tiersPref.bronze ?? 1,
+          silver: tiersPref.silver ?? 5,
+          gold: tiersPref.gold ?? 10,
+          diamond: tiersPref.diamond ?? 20,
+        },
+      },
     };
 }
 
@@ -247,6 +300,38 @@ export const listRewardsByCard = createServerFn({ method: "GET" })
       id: r.id, name: r.name, description: r.description, imageUrl: r.image_url,
       costPoints: r.cost_points, validityDays: r.validity_days,
     }));
+  });
+
+export const listVisitsByCard = createServerFn({ method: "GET" })
+  .inputValidator((d: unknown) => cardIdSchema.parse(d))
+  .handler(async ({ data }): Promise<CardVisitRow[]> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: rows, error } = await supabaseAdmin
+      .from("customer_visits")
+      .select("id, created_at, note")
+      .eq("card_id", data.cardId)
+      .order("created_at", { ascending: false })
+      .limit(30);
+    if (error) throw new Error("Falha ao carregar visitas.");
+    return (rows ?? []).map((r) => ({ id: r.id, createdAt: r.created_at, note: r.note ?? null }));
+  });
+
+export const listCampaignsByCard = createServerFn({ method: "GET" })
+  .inputValidator((d: unknown) => cardIdSchema.parse(d))
+  .handler(async ({ data }): Promise<CardCampaignRow[]> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: card } = await supabaseAdmin
+      .from("wallet_cards").select("establishment_id").eq("id", data.cardId).maybeSingle();
+    if (!card) return [];
+    const { data: rows, error } = await supabaseAdmin
+      .from("geofence_campaigns")
+      .select("id, title, body, url")
+      .eq("establishment_id", card.establishment_id)
+      .eq("enabled", true)
+      .order("updated_at", { ascending: false })
+      .limit(10);
+    if (error) return [];
+    return (rows ?? []).map((r) => ({ id: r.id, title: r.title, body: r.body, url: r.url ?? null }));
   });
 
 const ownerEnrollSchema = z.object({

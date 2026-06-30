@@ -2,22 +2,31 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Apple, Smartphone, RefreshCw, Wifi, WifiOff, Gift, Clock, Ticket } from "lucide-react";
+import { Download, RefreshCw, Wifi, WifiOff, Gift, Clock, Ticket, MapPin, Phone, Calendar, ScrollText, Megaphone, Store } from "lucide-react";
 import { AmbientGlows } from "@/components/loopin/AmbientGlows";
 import { PremiumWalletCard } from "@/components/loopin/PremiumWalletCard";
 import {
-  getCardSnapshotByToken, listHistoryByCard, listRewardsByCard,
-  type CardSnapshot, type CardHistoryRow, type CardRewardRow,
+  getCardSnapshotByToken, listHistoryByCard, listRewardsByCard, listVisitsByCard, listCampaignsByCard,
+  type CardSnapshot, type CardHistoryRow, type CardRewardRow, type CardVisitRow, type CardCampaignRow,
 } from "@/lib/enrollment.functions";
 import { listVouchersByCard, redeemReward, type VoucherRow } from "@/lib/vouchers.functions";
 
 export const Route = createFileRoute("/w/$token")({
   ssr: false,
-  head: () => ({ meta: [
-    { title: "Meu cartão fidelidade — Loopin" },
-    { name: "description", content: "Cartão fidelidade digital sincronizado automaticamente." },
-    { name: "theme-color", content: "#070914" },
-  ] }),
+  head: () => ({
+    meta: [
+      { title: "Meu cartão fidelidade — Loopin" },
+      { name: "description", content: "Cartão fidelidade digital sincronizado automaticamente." },
+      { name: "theme-color", content: "#070914" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
+      { name: "apple-mobile-web-app-title", content: "Loopin" },
+      { name: "mobile-web-app-capable", content: "yes" },
+    ],
+    links: [
+      { rel: "apple-touch-icon", href: "/icon-192.png" },
+    ],
+  }),
   component: PublicWallet,
 });
 
@@ -30,6 +39,17 @@ function detectPlatform(): Platform {
   return "other";
 }
 
+function isStandalone(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    window.matchMedia?.("(display-mode: standalone)").matches ||
+    // iOS Safari
+    (navigator as unknown as { standalone?: boolean }).standalone === true
+  );
+}
+
+type BipEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+
 const cacheKey = (token: string) => `loopin:wallet:${token}`;
 
 function PublicWallet() {
@@ -37,53 +57,105 @@ function PublicWallet() {
   const fetchSnap = useServerFn(getCardSnapshotByToken);
   const fetchHistory = useServerFn(listHistoryByCard);
   const fetchRewards = useServerFn(listRewardsByCard);
+  const fetchVisits = useServerFn(listVisitsByCard);
+  const fetchCampaigns = useServerFn(listCampaignsByCard);
   const fetchVouchers = useServerFn(listVouchersByCard);
   const redeem = useServerFn(redeemReward);
 
   const [snap, setSnap] = useState<CardSnapshot | null>(null);
   const [history, setHistory] = useState<CardHistoryRow[]>([]);
   const [rewards, setRewards] = useState<CardRewardRow[]>([]);
+  const [visits, setVisits] = useState<CardVisitRow[]>([]);
+  const [campaigns, setCampaigns] = useState<CardCampaignRow[]>([]);
   const [vouchers, setVouchers] = useState<VoucherRow[]>([]);
   const [online, setOnline] = useState(typeof navigator !== "undefined" ? navigator.onLine : true);
   const [platform, setPlatform] = useState<Platform>("other");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [installEvt, setInstallEvt] = useState<BipEvent | null>(null);
+  const [installed, setInstalled] = useState(false);
+  const [syncing, setSyncing] = useState(false);
 
   // hydrate from cache for offline-first
   useEffect(() => {
     setPlatform(detectPlatform());
+    setInstalled(isStandalone());
     try {
       const raw = localStorage.getItem(cacheKey(token));
       if (raw) {
-        const cached = JSON.parse(raw) as { snap: CardSnapshot; history: CardHistoryRow[]; rewards: CardRewardRow[]; vouchers: VoucherRow[] };
+        const cached = JSON.parse(raw) as { snap: CardSnapshot; history: CardHistoryRow[]; rewards: CardRewardRow[]; vouchers: VoucherRow[]; visits?: CardVisitRow[]; campaigns?: CardCampaignRow[] };
         setSnap(cached.snap); setHistory(cached.history ?? []);
         setRewards(cached.rewards ?? []); setVouchers(cached.vouchers ?? []);
+        setVisits(cached.visits ?? []); setCampaigns(cached.campaigns ?? []);
       }
     } catch { /* ignore */ }
   }, [token]);
 
+  // Dynamic per-user manifest so "Adicionar à tela inicial" abre direto no cartão.
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const name = snap?.establishmentName ? `${snap.establishmentName} · Loopin` : "Loopin";
+    const manifest = {
+      name,
+      short_name: snap?.establishmentName?.slice(0, 12) ?? "Loopin",
+      description: "Seu cartão fidelidade digital.",
+      start_url: `/w/${token}`,
+      scope: `/w/`,
+      display: "standalone",
+      orientation: "portrait",
+      background_color: "#070914",
+      theme_color: "#070914",
+      icons: [
+        { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any maskable" },
+        { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" },
+      ],
+    };
+    const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+    const url = URL.createObjectURL(blob);
+    let link = document.querySelector<HTMLLinkElement>('link[rel="manifest"][data-loopin-client="1"]');
+    if (!link) {
+      link = document.createElement("link");
+      link.rel = "manifest";
+      link.setAttribute("data-loopin-client", "1");
+      document.head.appendChild(link);
+    }
+    link.href = url;
+    return () => { URL.revokeObjectURL(url); };
+  }, [token, snap?.establishmentName]);
+
+  // Captura beforeinstallprompt (Android/desktop) e instalação concluída.
+  useEffect(() => {
+    const onBip = (e: Event) => { e.preventDefault(); setInstallEvt(e as BipEvent); };
+    const onInstalled = () => { setInstalled(true); setInstallEvt(null); };
+    window.addEventListener("beforeinstallprompt", onBip);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBip);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
+  }, []);
+
   const refresh = useCallback(async () => {
     if (typeof navigator !== "undefined" && !navigator.onLine) return;
+    setSyncing(true);
     try {
-      const [s, h, r, v] = await Promise.all([
-        fetchSnap({ data: { token } }),
-        // history/rewards/vouchers also keyed by cardId — need snap first; do two-step:
-        Promise.resolve([] as CardHistoryRow[]),
-        Promise.resolve([] as CardRewardRow[]),
-        Promise.resolve([] as VoucherRow[]),
-      ]);
-      const [h2, r2, v2] = await Promise.all([
+      const s = await fetchSnap({ data: { token } });
+      const [h2, r2, v2, vis, camp] = await Promise.all([
         fetchHistory({ data: { cardId: s.cardId } }),
         fetchRewards({ data: { cardId: s.cardId } }),
         fetchVouchers({ data: { cardId: s.cardId } }),
+        fetchVisits({ data: { cardId: s.cardId } }),
+        fetchCampaigns({ data: { cardId: s.cardId } }),
       ]);
-      setSnap(s); setHistory(h2); setRewards(r2); setVouchers(v2);
+      setSnap(s); setHistory(h2); setRewards(r2); setVouchers(v2); setVisits(vis); setCampaigns(camp);
       try {
-        localStorage.setItem(cacheKey(token), JSON.stringify({ snap: s, history: h2, rewards: r2, vouchers: v2 }));
+        localStorage.setItem(cacheKey(token), JSON.stringify({ snap: s, history: h2, rewards: r2, vouchers: v2, visits: vis, campaigns: camp }));
       } catch { /* ignore */ }
     } catch (e) {
       console.error("[wallet] refresh", e);
+    } finally {
+      setSyncing(false);
     }
-  }, [token, fetchSnap, fetchHistory, fetchRewards, fetchVouchers]);
+  }, [token, fetchSnap, fetchHistory, fetchRewards, fetchVouchers, fetchVisits, fetchCampaigns]);
 
   useEffect(() => { refresh(); }, [refresh]);
 
@@ -117,13 +189,27 @@ function PublicWallet() {
     finally { setBusyId(null); }
   };
 
-  const addToWallet = () => {
-    toast("Integração nativa em configuração", {
-      description:
-        platform === "ios"
-          ? "Em breve: adicionar ao Apple Wallet. Por enquanto salve esta página na Tela de Início."
-          : "Em breve: adicionar ao Google Wallet. Por enquanto salve esta página na Tela de Início.",
-    });
+  const installToHome = async () => {
+    if (installEvt) {
+      try {
+        await installEvt.prompt();
+        const choice = await installEvt.userChoice;
+        if (choice.outcome === "accepted") setInstalled(true);
+        setInstallEvt(null);
+        return;
+      } catch { /* fallthrough */ }
+    }
+    toast(
+      platform === "ios"
+        ? "Para instalar no iPhone"
+        : "Para instalar na tela inicial",
+      {
+        description:
+          platform === "ios"
+            ? "Toque em Compartilhar e em 'Adicionar à Tela de Início'."
+            : "Abra o menu do navegador e toque em 'Adicionar à tela inicial'.",
+      },
+    );
   };
 
   if (!snap) {
@@ -135,6 +221,9 @@ function PublicWallet() {
   }
 
   const cardNumber = "•••• " + snap.publicToken.replace(/-/g, "").slice(-4).toUpperCase();
+  const showInstall = !installed;
+  const est = snap.establishment;
+  const rules = snap.programRules;
 
   return (
     <div className="min-h-screen relative bg-space-950">
@@ -142,10 +231,21 @@ function PublicWallet() {
       <div className="relative max-w-md mx-auto px-5 pt-8 pb-24 space-y-6">
         <header className="flex items-center justify-between text-xs text-slate-400">
           <span>Loopin · Fidelidade</span>
-          <span className="inline-flex items-center gap-1.5">
-            {online ? <Wifi className="size-3.5 text-accent-neon" /> : <WifiOff className="size-3.5 text-amber-400" />}
-            {online ? "Sincronizado" : "Offline — última versão salva"}
-          </span>
+          <div className="inline-flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5">
+              {online ? <Wifi className="size-3.5 text-accent-neon" /> : <WifiOff className="size-3.5 text-amber-400" />}
+              {online ? (syncing ? "Sincronizando…" : "Sincronizado") : "Offline"}
+            </span>
+            <button
+              type="button"
+              onClick={refresh}
+              disabled={!online || syncing}
+              aria-label="Atualizar"
+              className="size-7 rounded-full bg-white/5 border border-white/10 grid place-items-center text-slate-200 disabled:opacity-40"
+            >
+              <RefreshCw className={"size-3.5 " + (syncing ? "animate-spin" : "")} />
+            </button>
+          </div>
         </header>
 
         <PremiumWalletCard
@@ -158,29 +258,14 @@ function PublicWallet() {
           design={snap.design}
         />
 
-        <div className="grid grid-cols-1 gap-2">
-          {platform === "ios" && (
-            <button onClick={addToWallet}
-              className="w-full py-3 rounded-2xl bg-black text-white font-semibold inline-flex items-center justify-center gap-2 border border-white/10">
-              <Apple className="size-4" /> Adicionar ao Apple Wallet
-            </button>
-          )}
-          {platform === "android" && (
-            <button onClick={addToWallet}
-              className="w-full py-3 rounded-2xl bg-white text-space-950 font-semibold inline-flex items-center justify-center gap-2">
-              <Smartphone className="size-4" /> Adicionar ao Google Wallet
-            </button>
-          )}
-          {platform === "other" && (
-            <p className="text-center text-[11px] text-slate-500">
-              Abra este link no seu celular para adicionar à carteira digital.
-            </p>
-          )}
-          <button onClick={refresh} disabled={!online}
-            className="w-full py-2.5 rounded-2xl bg-white/5 border border-white/10 text-slate-200 text-sm font-medium inline-flex items-center justify-center gap-2 disabled:opacity-50">
-            <RefreshCw className="size-3.5" /> Atualizar saldo
+        {showInstall && (
+          <button
+            onClick={installToHome}
+            className="w-full py-3 rounded-2xl bg-white text-space-950 font-semibold inline-flex items-center justify-center gap-2"
+          >
+            <Download className="size-4" /> Adicionar à tela inicial
           </button>
-        </div>
+        )}
 
         {/* Stats */}
         <section className="grid grid-cols-3 gap-2">
@@ -229,8 +314,8 @@ function PublicWallet() {
           )}
         </Section>
 
-        {/* History */}
-        <Section icon={<Clock className="size-4" />} title="Histórico">
+        {/* Histórico de pontos */}
+        <Section icon={<Clock className="size-4" />} title="Histórico de pontos">
           {history.length === 0 ? (
             <p className="text-xs text-slate-500">Sem movimentações ainda.</p>
           ) : (
@@ -248,6 +333,70 @@ function PublicWallet() {
               ))}
             </div>
           )}
+        </Section>
+
+        {/* Histórico de visitas */}
+        <Section icon={<Calendar className="size-4" />} title="Histórico de visitas">
+          {visits.length === 0 ? (
+            <p className="text-xs text-slate-500">Nenhuma visita registrada ainda.</p>
+          ) : (
+            <div className="space-y-2">
+              {visits.map((v) => (
+                <div key={v.id} className="p-3 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-between">
+                  <p className="text-sm text-white">{new Date(v.createdAt).toLocaleString("pt-BR")}</p>
+                  {v.note && <p className="text-[11px] text-slate-500 truncate ml-3">{v.note}</p>}
+                </div>
+              ))}
+            </div>
+          )}
+        </Section>
+
+        {/* Campanhas */}
+        <Section icon={<Megaphone className="size-4" />} title="Campanhas">
+          {campaigns.length === 0 ? (
+            <p className="text-xs text-slate-500">Nenhuma campanha ativa no momento.</p>
+          ) : (
+            <div className="space-y-2">
+              {campaigns.map((c) => (
+                <a key={c.id} href={c.url ?? "#"} target={c.url ? "_blank" : undefined} rel="noreferrer"
+                  className="block p-3 rounded-xl bg-white/[0.04] border border-white/10 hover:bg-white/[0.06]">
+                  <p className="text-sm text-white font-medium">{c.title}</p>
+                  <p className="text-[11px] text-slate-400 mt-1">{c.body}</p>
+                </a>
+              ))}
+            </div>
+          )}
+        </Section>
+
+        {/* Regras do programa */}
+        <Section icon={<ScrollText className="size-4" />} title="Regras do programa">
+          <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-slate-300 space-y-1.5">
+            <p><span className="text-slate-500">Programa:</span> {rules.programName}</p>
+            <p><span className="text-slate-500">Moeda:</span> {rules.currencyName}</p>
+            <p><span className="text-slate-500">Pontos por visita:</span> {rules.pointsPerVisit}</p>
+            <p><span className="text-slate-500">Pontos por R$ gasto:</span> {rules.pointsPerPurchase}</p>
+            <p className="pt-1 text-slate-500">Categorias por nº de visitas:</p>
+            <p>Bronze {rules.tiers.bronze}+ · Prata {rules.tiers.silver}+ · Ouro {rules.tiers.gold}+ · Diamante {rules.tiers.diamond}+</p>
+          </div>
+        </Section>
+
+        {/* Informações do estabelecimento */}
+        <Section icon={<Store className="size-4" />} title="Informações do estabelecimento">
+          <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-slate-300 space-y-2">
+            <p className="text-sm text-white font-medium">{snap.establishmentName}</p>
+            {est.description && <p className="text-slate-400">{est.description}</p>}
+            {est.formattedAddress || est.address ? (
+              <p className="inline-flex items-start gap-1.5"><MapPin className="size-3.5 mt-0.5 shrink-0" /> {est.formattedAddress ?? est.address}</p>
+            ) : null}
+            {est.phone && <p className="inline-flex items-center gap-1.5"><Phone className="size-3.5" /> {est.phone}</p>}
+            {est.whatsapp && (
+              <p>
+                <a href={`https://wa.me/${est.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-accent-neon">WhatsApp · {est.whatsapp}</a>
+              </p>
+            )}
+            {est.businessHours && <p className="text-slate-400 whitespace-pre-line">{est.businessHours}</p>}
+          </div>
         </Section>
 
         <p className="text-center text-[10px] text-slate-600 pt-4">
