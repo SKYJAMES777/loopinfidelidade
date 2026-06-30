@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { QrCode, Download, Share2, Smartphone, UserPlus, X, Sparkles, Link as LinkIcon, FileText, Copy } from "lucide-react";
+import { QrCode, Download, Share2, Smartphone, UserPlus, X, Sparkles, Link as LinkIcon, FileText, Copy, Gift, History, Plus, CreditCard, Barcode, Nfc } from "lucide-react";
 import QRCode from "qrcode";
 import jsPDF from "jspdf";
 import { toast } from "sonner";
@@ -9,7 +9,19 @@ import { TopBar } from "@/components/loopin/TopBar";
 import { PageHeader } from "@/components/loopin/PageHeader";
 import { QrScannerModal } from "@/components/loopin/QrScannerModal";
 import { getOrCreateStoreQr, type StoreQrSnapshot } from "@/lib/qr.functions";
-import { enrollCustomerByOwner, addPointsByCustomerCode, getCardSnapshot, type OwnerEnrollResult, type AddPointsResult, type CardSnapshot } from "@/lib/enrollment.functions";
+import {
+  enrollCustomerByOwner,
+  addPointsByCustomerCode,
+  resolveCustomerByCode,
+  redeemRewardByOwner,
+  listHistoryByCard,
+  listRewardsByCard,
+  type OwnerEnrollResult,
+  type AddPointsResult,
+  type CustomerDetails,
+  type CardHistoryRow,
+  type CardRewardRow,
+} from "@/lib/enrollment.functions";
 import { validateVoucher, consumeVoucher, type VoucherCheck } from "@/lib/vouchers.functions";
 
 export const Route = createFileRoute("/app/qr-codes")({
@@ -22,7 +34,10 @@ function QrPage() {
   const fetchQr = useServerFn(getOrCreateStoreQr);
   const enroll = useServerFn(enrollCustomerByOwner);
   const addPoints = useServerFn(addPointsByCustomerCode);
-  const fetchSnap = useServerFn(getCardSnapshot);
+  const resolveCustomer = useServerFn(resolveCustomerByCode);
+  const redeem = useServerFn(redeemRewardByOwner);
+  const fetchHistory = useServerFn(listHistoryByCard);
+  const fetchRewards = useServerFn(listRewardsByCard);
   const checkVoucher = useServerFn(validateVoucher);
   const useVoucher = useServerFn(consumeVoucher);
   const [data, setData] = useState<StoreQrSnapshot | null>(null);
@@ -235,7 +250,15 @@ function QrPage() {
 
       <QrScannerModal open={scannerOpen} onClose={() => setScannerOpen(false)} onResult={onScanned} />
       <EnrollModal open={enrollOpen} onClose={() => setEnrollOpen(false)} enroll={enroll} />
-      <AddPointsScanModal code={scannedCode} onClose={() => setScannedCode(null)} addPoints={addPoints} fetchSnap={fetchSnap} />
+      <AttendanceModal
+        code={scannedCode}
+        onClose={() => setScannedCode(null)}
+        addPoints={addPoints}
+        resolveCustomer={resolveCustomer}
+        redeem={redeem}
+        fetchHistory={fetchHistory}
+        fetchRewards={fetchRewards}
+      />
       <VoucherValidationModal state={voucherCheck} onClose={() => setVoucherCheck(null)} useVoucher={useVoucher} />
     </>
   );
