@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, UserPlus, X, Pencil, Trash2, Power, QrCode as QrIcon, Share2, Printer, CreditCard, Plus, MapPin, Eye, MoreVertical } from "lucide-react";
+import { Search, UserPlus, X, Pencil, Trash2, Power, QrCode as QrIcon, Share2, Printer, CreditCard, Plus, MapPin, Eye, MoreVertical, Link2 } from "lucide-react";
 import { TopBar } from "@/components/loopin/TopBar";
 import { PageHeader } from "@/components/loopin/PageHeader";
 import { EmptyState } from "@/components/loopin/EmptyState";
@@ -294,9 +294,20 @@ function QuickActions({ row, onView, onEdit, onAddPoints, onVisit, onQr }: {
   onQr: () => void;
 }) {
   const visitFn = useServerFn(registerVisit);
+  const toggleFn = useServerFn(setCustomerEnabled);
+  const removeFn = useServerFn(deleteCustomer);
+  const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState(false);
   const walletUrl = typeof window !== "undefined" ? `${window.location.origin}/card/${row.id}` : `/card/${row.id}`;
+  const payload = row.customerCode ?? `LOOPIN:C:${row.id}`;
+
+  useEffect(() => {
+    if (!menu) return;
+    const close = () => setMenu(false);
+    window.addEventListener("click", close);
+    return () => window.removeEventListener("click", close);
+  }, [menu]);
 
   const doVisit = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -314,7 +325,6 @@ function QuickActions({ row, onView, onEdit, onAddPoints, onVisit, onQr }: {
   const shareQr = async (e: React.MouseEvent) => {
     e.stopPropagation();
     try {
-      const payload = row.customerCode ?? `LOOPIN:C:${row.id}`;
       const dataUrl = await QRCode.toDataURL(payload, { width: 600, margin: 1 });
       const blob = await (await fetch(dataUrl)).blob();
       const file = new File([blob], `qr-${row.name}.png`, { type: "image/png" });
@@ -325,6 +335,52 @@ function QuickActions({ row, onView, onEdit, onAddPoints, onVisit, onQr }: {
         toast.success("QR Code baixado.");
       }
     } catch (err) { console.error(err); toast.error("Falha ao compartilhar."); }
+  };
+
+  const printQr = async () => {
+    try {
+      const dataUrl = await QRCode.toDataURL(payload, { width: 600, margin: 2 });
+      const w = window.open("", "_blank");
+      if (!w) return;
+      w.document.write(`<html><head><title>QR ${row.name}</title></head><body style="display:grid;place-items:center;font-family:sans-serif;padding:24px"><h3>${row.name}</h3><img src="${dataUrl}" /><p>${payload}</p><script>window.onload=()=>window.print()</script></body></html>`);
+      w.document.close();
+    } catch (e) { console.error(e); toast.error("Falha ao imprimir."); }
+  };
+
+  const shareWallet = async () => {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `Wallet de ${row.name}`, url: walletUrl });
+      } else {
+        await navigator.clipboard.writeText(walletUrl);
+        toast.success("Link da wallet copiado.");
+      }
+    } catch (e) { console.error(e); }
+  };
+
+  const doToggle = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const r = await toggleFn({ data: { cardId: row.id, enabled: !row.enabled } });
+      toast.success(r.enabled ? "Cliente reativado." : "Cliente desativado.");
+      qc.invalidateQueries({ queryKey: ["my-customers"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha ao atualizar status.");
+    } finally { setBusy(false); }
+  };
+
+  const doDelete = async () => {
+    if (busy) return;
+    if (!window.confirm(`Excluir ${row.name}? Esta ação é permanente.`)) return;
+    setBusy(true);
+    try {
+      await removeFn({ data: { cardId: row.id } });
+      toast.success("Cliente excluído.");
+      qc.invalidateQueries({ queryKey: ["my-customers"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível excluir (cliente pode ter movimentações).");
+    } finally { setBusy(false); }
   };
 
   const stop = (fn: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); fn(); setMenu(false); };
@@ -345,9 +401,14 @@ function QuickActions({ row, onView, onEdit, onAddPoints, onVisit, onQr }: {
         <MoreVertical className="size-3.5" />
       </button>
       {menu && (
-        <div className="absolute right-0 top-full mt-1 z-20 bg-space-900 border border-white/10 rounded-2xl py-1 min-w-[160px] shadow-2xl">
+        <div className="absolute right-0 top-full mt-1 z-20 bg-space-900 border border-white/10 rounded-2xl py-1 min-w-[210px] shadow-2xl">
           <button onClick={stop(onView)} className="w-full text-left px-4 py-2 text-xs text-slate-200 hover:bg-white/5 flex items-center gap-2"><Eye className="size-3.5" /> Visualizar</button>
           <button onClick={stop(onEdit)} className="w-full text-left px-4 py-2 text-xs text-slate-200 hover:bg-white/5 flex items-center gap-2"><Pencil className="size-3.5" /> Editar</button>
+          <button onClick={stop(printQr)} className="w-full text-left px-4 py-2 text-xs text-slate-200 hover:bg-white/5 flex items-center gap-2"><Printer className="size-3.5" /> Imprimir QR</button>
+          <button onClick={stop(shareWallet)} className="w-full text-left px-4 py-2 text-xs text-slate-200 hover:bg-white/5 flex items-center gap-2"><Link2 className="size-3.5" /> Compartilhar Wallet</button>
+          <div className="my-1 h-px bg-white/5" />
+          <button onClick={stop(doToggle)} disabled={busy} className="w-full text-left px-4 py-2 text-xs text-amber-300 hover:bg-white/5 flex items-center gap-2 disabled:opacity-50"><Power className="size-3.5" /> {row.enabled ? "Desativar" : "Reativar"}</button>
+          <button onClick={stop(doDelete)} disabled={busy} className="w-full text-left px-4 py-2 text-xs text-rose-300 hover:bg-white/5 flex items-center gap-2 disabled:opacity-50"><Trash2 className="size-3.5" /> Excluir</button>
         </div>
       )}
     </div>
