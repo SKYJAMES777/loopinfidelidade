@@ -1,0 +1,1 @@
+ALTER TABLE public.establishments ADD COLUMN IF NOT EXISTS description text;

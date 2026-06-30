@@ -69,6 +69,7 @@ export type Database = {
           city: string | null
           cnpj: string | null
           created_at: string
+          description: string | null
           email: string | null
           fantasy_name: string | null
           formatted_address: string | null
@@ -99,6 +100,7 @@ export type Database = {
           city?: string | null
           cnpj?: string | null
           created_at?: string
+          description?: string | null
           email?: string | null
           fantasy_name?: string | null
           formatted_address?: string | null
@@ -129,6 +131,7 @@ export type Database = {
           city?: string | null
           cnpj?: string | null
           created_at?: string
+          description?: string | null
           email?: string | null
           fantasy_name?: string | null
           formatted_address?: string | null
