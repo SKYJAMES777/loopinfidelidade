@@ -7,10 +7,11 @@ import {
   type WalletTemplate,
 } from "@/lib/establishment-profile.functions";
 
-export type EnrollResult = { cardId: string };
+export type EnrollResult = { cardId: string; publicToken: string };
 
 export type CardSnapshot = {
   cardId: string;
+  publicToken: string;
   customerName: string;
   establishmentName: string;
   points: number;
