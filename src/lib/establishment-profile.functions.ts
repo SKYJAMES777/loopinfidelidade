@@ -40,9 +40,13 @@ export type MyEstablishment = {
   email: string | null;
   logo_url: string | null;
   address: string | null;
+  address_number: string | null;
+  neighborhood: string | null;
   city: string | null;
   state: string | null;
   cep: string | null;
+  business_hours: string | null;
+  business_days: string[] | null;
   formatted_address: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -51,7 +55,7 @@ export type MyEstablishment = {
 };
 
 const SELECT_COLS =
-  "id, name, fantasy_name, legal_name, cnpj, whatsapp, phone, email, logo_url, address, city, state, cep, formatted_address, latitude, longitude, place_id, preferences";
+  "id, name, fantasy_name, legal_name, cnpj, whatsapp, phone, email, logo_url, address, address_number, neighborhood, city, state, cep, business_hours, business_days, formatted_address, latitude, longitude, place_id, preferences";
 
 function normalizePreferences(raw: unknown): EstablishmentPreferences {
   const p = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
@@ -106,9 +110,13 @@ export const upsertMyEstablishment = createServerFn({ method: "POST" })
         email: z.string().email().max(200).optional().nullable().or(z.literal("")),
         logo_url: z.string().max(1000).optional().nullable(),
         address: z.string().min(3).max(500).optional().nullable(),
+        address_number: z.string().max(20).optional().nullable(),
+        neighborhood: z.string().max(120).optional().nullable(),
         city: z.string().max(120).optional().nullable(),
         state: z.string().max(60).optional().nullable(),
         cep: z.string().max(20).optional().nullable(),
+        business_hours: z.string().max(200).optional().nullable(),
+        business_days: z.array(z.string().max(20)).max(7).optional().nullable(),
       })
       .parse(input),
   )
@@ -127,10 +135,18 @@ export const upsertMyEstablishment = createServerFn({ method: "POST" })
       place_id: null,
     };
 
-    if (data.address && data.address.trim().length > 2) {
+    const fullAddress = [
+      [data.address, data.address_number].filter(Boolean).join(", "),
+      data.neighborhood,
+      data.city,
+      data.state,
+      data.cep,
+    ].filter(Boolean).join(" - ");
+
+    if (fullAddress && fullAddress.length > 2) {
       const { geocodeAddress } = await import("./maps.functions");
       try {
-        const g = await geocodeAddress({ data: { address: data.address } });
+        const g = await geocodeAddress({ data: { address: fullAddress } });
         geo = g;
       } catch (e) {
         console.error("geocode failure", e);
@@ -157,9 +173,13 @@ export const upsertMyEstablishment = createServerFn({ method: "POST" })
       email: data.email ? data.email : null,
       logo_url: data.logo_url ?? null,
       address: data.address ?? null,
+      address_number: data.address_number ?? null,
+      neighborhood: data.neighborhood ?? null,
       city: data.city ?? null,
       state: data.state ?? null,
       cep: data.cep ?? null,
+      business_hours: data.business_hours ?? null,
+      business_days: data.business_days ?? null,
       formatted_address: geo.formatted_address,
       latitude: geo.latitude,
       longitude: geo.longitude,
