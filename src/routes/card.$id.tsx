@@ -90,9 +90,8 @@ function CardLanding() {
           <div className="relative">
             <div className="text-[10px] uppercase tracking-widest opacity-80">Loopin · {snap?.establishmentName ?? "cartão fidelidade"}</div>
             <h1 className="text-2xl font-bold mt-1">{snap?.customerName ?? "Seu cartão"}</h1>
-            <div className="mt-6 grid grid-cols-3 gap-3">
-              <Stat label="Pontos" value={String(snap?.points ?? 0)} />
-              <Stat label="Saldo" value={String(snap?.points ?? 0)} />
+            <div className="mt-6 grid grid-cols-2 gap-3">
+              <Stat label="Pontos acumulados" value={String(snap?.points ?? 0)} />
               <Stat label="Visitas" value={String(snap?.visits ?? 0)} />
             </div>
             <div className="mt-5 flex items-center justify-between pt-4 border-t border-white/25 gap-3">
