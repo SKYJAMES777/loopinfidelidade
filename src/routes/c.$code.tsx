@@ -136,9 +136,9 @@ function EnrollPage() {
   }
 
   return (
-    <div className="min-h-screen relative bg-space-950">
+    <div className="min-h-[100dvh] relative bg-space-950">
       <AmbientGlows />
-      <div className="relative max-w-md mx-auto px-5 pt-10 pb-16 space-y-8">
+      <div className="relative max-w-md mx-auto px-4 sm:px-5 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(5rem,calc(env(safe-area-inset-bottom)+4rem))] space-y-6">
         <header className="flex justify-center"><Logo /></header>
 
         {store && (
