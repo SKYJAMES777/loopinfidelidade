@@ -36,15 +36,15 @@ export function PremiumWalletCard({
 
   return (
     <div
-      className="relative w-full max-w-sm mx-auto rounded-[28px] overflow-hidden shadow-2xl"
-      style={{ background: surfaceBg, color: fg, aspectRatio: "1.586 / 1", minHeight: 220 }}
+      className="relative w-full max-w-sm mx-auto rounded-[24px] sm:rounded-[28px] overflow-hidden shadow-2xl"
+      style={{ background: surfaceBg, color: fg, aspectRatio: "1.586 / 1", minHeight: 200 }}
     >
       {/* subtle gloss */}
       <div className="absolute inset-0 pointer-events-none" style={{
         background: "radial-gradient(120% 80% at 0% 0%, rgba(255,255,255,0.18), transparent 60%)",
       }} />
 
-      <div className="relative h-full p-5 flex flex-col justify-between">
+      <div className="relative h-full p-4 sm:p-5 flex flex-col justify-between gap-2">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             {design.logo_url ? (
@@ -61,7 +61,7 @@ export function PremiumWalletCard({
             </div>
           </div>
           <div className="bg-white p-1.5 rounded-lg shrink-0">
-            <canvas ref={ref} className="size-[72px] block" />
+            <canvas ref={ref} className="size-14 sm:size-[68px] block" />
           </div>
         </div>
 
