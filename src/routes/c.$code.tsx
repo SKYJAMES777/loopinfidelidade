@@ -94,9 +94,9 @@ function EnrollPage() {
 
   if (duplicate) {
     return (
-      <div className="min-h-screen relative bg-space-950">
+      <div className="min-h-[100dvh] relative bg-space-950">
         <AmbientGlows />
-        <div className="relative max-w-md mx-auto px-5 pt-10 pb-16 space-y-6">
+        <div className="relative max-w-md mx-auto px-4 sm:px-5 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(4rem,calc(env(safe-area-inset-bottom)+3rem))] space-y-6">
           <header className="flex justify-center"><Logo /></header>
           <div className="rounded-3xl bg-white/[0.04] border border-white/10 p-6 text-center space-y-4">
             <div className="size-14 mx-auto rounded-full grid place-items-center bg-amber-500/15 text-amber-300">
@@ -136,9 +136,9 @@ function EnrollPage() {
   }
 
   return (
-    <div className="min-h-screen relative bg-space-950">
+    <div className="min-h-[100dvh] relative bg-space-950">
       <AmbientGlows />
-      <div className="relative max-w-md mx-auto px-5 pt-10 pb-16 space-y-8">
+      <div className="relative max-w-md mx-auto px-4 sm:px-5 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(5rem,calc(env(safe-area-inset-bottom)+4rem))] space-y-6">
         <header className="flex justify-center"><Logo /></header>
 
         {store && (

@@ -259,9 +259,11 @@ function PublicWallet() {
   const rules = snap.programRules;
 
   return (
-    <div className="min-h-screen relative bg-space-950">
+    <div className="min-h-[100dvh] relative bg-space-950">
       <AmbientGlows />
-      <div className="relative max-w-md mx-auto px-5 pt-8 pb-24 space-y-6">
+      <div
+        className="relative max-w-md mx-auto px-4 sm:px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(6rem,calc(env(safe-area-inset-bottom)+5rem))] space-y-5"
+      >
         <header className="flex items-center justify-between text-xs text-slate-400">
           <span>Loopin · Fidelidade</span>
           <div className="inline-flex items-center gap-2">
