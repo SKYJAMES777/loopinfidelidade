@@ -94,23 +94,29 @@ function PublicWallet() {
   useEffect(() => {
     if (typeof document === "undefined") return;
     const name = snap?.establishmentName ? `${snap.establishmentName} · Loopin` : "Loopin";
+    const origin = window.location.origin;
     const manifest = {
       name,
       short_name: snap?.establishmentName?.slice(0, 12) ?? "Loopin",
       description: "Seu cartão fidelidade digital.",
-      start_url: `/w/${token}`,
-      scope: `/w/`,
+      start_url: `${origin}/w/${token}`,
+      scope: `${origin}/w/`,
+      id: `/w/${token}`,
       display: "standalone",
       orientation: "portrait",
       background_color: "#070914",
       theme_color: "#070914",
       icons: [
-        { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any maskable" },
-        { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" },
+        { src: `${origin}/icon-192.png`, sizes: "192x192", type: "image/png", purpose: "any" },
+        { src: `${origin}/icon-512.png`, sizes: "512x512", type: "image/png", purpose: "any" },
+        { src: `${origin}/icon-192.png`, sizes: "192x192", type: "image/png", purpose: "maskable" },
+        { src: `${origin}/icon-512.png`, sizes: "512x512", type: "image/png", purpose: "maskable" },
       ],
     };
-    const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
-    const url = URL.createObjectURL(blob);
+    // data: URL em vez de blob: — Chromium bloqueia manifest blob: para instalação.
+    const url =
+      "data:application/manifest+json;charset=utf-8," +
+      encodeURIComponent(JSON.stringify(manifest));
     let link = document.querySelector<HTMLLinkElement>('link[rel="manifest"][data-loopin-client="1"]');
     if (!link) {
       link = document.createElement("link");
@@ -118,16 +124,43 @@ function PublicWallet() {
       link.setAttribute("data-loopin-client", "1");
       document.head.appendChild(link);
     }
+    // manifests com credenciais garantem que ícones same-origin carreguem.
+    link.setAttribute("crossorigin", "use-credentials");
     link.href = url;
-    return () => { URL.revokeObjectURL(url); };
+    if (import.meta.env.DEV) console.info("[pwa] manifest injetado", manifest);
   }, [token, snap?.establishmentName]);
+
+  // Registra o service worker para tornar o Mini App instalável no Android/Chrome.
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) {
+      if (import.meta.env.DEV) console.warn("[pwa] serviceWorker indisponível");
+      return;
+    }
+    navigator.serviceWorker
+      .register("/sw.js", { scope: "/" })
+      .then((reg) => {
+        if (import.meta.env.DEV) console.info("[pwa] service worker registrado", reg.scope);
+      })
+      .catch((err) => console.warn("[pwa] falha ao registrar SW", err));
+  }, []);
 
   // Captura beforeinstallprompt (Android/desktop) e instalação concluída.
   useEffect(() => {
-    const onBip = (e: Event) => { e.preventDefault(); setInstallEvt(e as BipEvent); };
-    const onInstalled = () => { setInstalled(true); setInstallEvt(null); };
+    const onBip = (e: Event) => {
+      e.preventDefault();
+      setInstallEvt(e as BipEvent);
+      if (import.meta.env.DEV) console.info("[pwa] beforeinstallprompt capturado");
+    };
+    const onInstalled = () => {
+      setInstalled(true);
+      setInstallEvt(null);
+      if (import.meta.env.DEV) console.info("[pwa] appinstalled");
+    };
     window.addEventListener("beforeinstallprompt", onBip);
     window.addEventListener("appinstalled", onInstalled);
+    if (import.meta.env.DEV) {
+      console.info("[pwa] standalone?", isStandalone(), "· plataforma:", detectPlatform());
+    }
     return () => {
       window.removeEventListener("beforeinstallprompt", onBip);
       window.removeEventListener("appinstalled", onInstalled);
